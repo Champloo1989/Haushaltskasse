@@ -37,6 +37,16 @@
   .tx select{grid-column:1/-1}
   label.month{border:1px solid var(--line);border-radius:8px;padding:6px 10px}
   header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  details.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin:14px 0}
+  details.card[open]{padding-bottom:16px}
+  summary{align-items:center;list-style:none;min-height:36px}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--muted);width:1em;flex:none}
+  details[open]>summary::before{content:"▾"}
+  summary>:nth-child(1){flex:1}
+  summary h2{margin:10px 0}
+  .amountbox{display:flex;gap:8px;align-items:center;white-space:nowrap}
+  button.mini{padding:2px 11px;background:none;color:var(--accent);border:1px solid var(--line);font-size:1.1rem}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -47,9 +57,65 @@
     <button class="second" id="lang"></button>
   </header>
 
-  <section>
-    <details id="syncBox">
-      <summary><span data-t="shared"></span> <span id="syncState" role="status"></span></summary>
+  <div id="app">
+    <details class="card" id="sec-load" open="">
+      <summary><h2 data-t="load"></h2></summary>
+      <label class="btn"><span data-t="choose"></span>
+        <input type="file" id="files" multiple="" accept=".csv,.txt,.xml,.pdf,text/csv,application/pdf,text/xml">
+      </label>
+      <button class="second" id="demo" data-t="demo"></button>
+      <p class="muted" data-t="loadHint"></p>
+      <div id="status" role="status"></div>
+    </details>
+
+    <details class="card" id="sec-who" open="">
+      <summary><h2 data-t="who"></h2></summary>
+      <div id="persons"></div>
+      <button class="second" id="addPerson" data-t="addPerson"></button>
+      <div class="row"><label><input type="radio" name="mode" value="equal"> <span data-t="equal"></span></label></div>
+      <div class="row"><label><input type="radio" name="mode" value="income"> <span data-t="income"></span></label></div>
+      <div class="row"><label for="buffer" data-t="buffer"></label><input type="number" id="buffer" min="0" max="100" inputmode="numeric" style="width:90px"></div>
+    </details>
+
+    <div id="results" hidden="">
+      <details class="card" id="sec-now" open="">
+        <summary><h2 data-t="nowTitle"></h2></summary>
+        <div id="now"></div>
+      </details>
+      <details class="card" id="sec-base" open="">
+        <summary><h2 data-t="baseTitle"></h2></summary>
+        <div class="row"><label for="filter" data-t="month"></label><select id="filter"></select></div>
+        <p class="muted" data-t="baseEdit"></p>
+        <div id="base"></div>
+      </details>
+      <details class="card" id="sec-transfer" open="">
+        <summary><h2 data-t="transfer"></h2></summary>
+        <div id="transfer"></div>
+      </details>
+      <details class="card" id="sec-overview" open="">
+        <summary><h2 data-t="overview"></h2></summary>
+        <div id="overview"></div>
+      </details>
+      <details class="card" id="sec-months" open="">
+        <summary><h2 data-t="monthsTitle"></h2></summary>
+        <div class="row"><label for="year" data-t="year"></label><select id="year"></select></div>
+        <p class="muted" data-t="monthsHint"></p>
+        <div class="row" id="months"></div>
+      </details>
+      <details class="card" id="sec-cats" open="">
+        <summary><h2 data-t="catsTitle"></h2></summary>
+        <p class="muted" data-t="catsHint"></p>
+        <div id="cats"></div>
+      </details>
+      <section>
+        <button class="second" id="reset" data-t="reset"></button>
+        <p class="muted" id="where"></p>
+      </section>
+    </div>
+  </div>
+
+  <details class="card" id="syncBox">
+      <summary><h2 data-t="shared"></h2><span id="syncState" role="status"></span></summary>
       <div id="syncOff">
         <p data-t="dbLabel"></p>
         <input type="url" id="dbUrl" style="width:100%" placeholder="https://….firebasedatabase.app">
@@ -62,63 +128,8 @@
         <p class="warn" data-t="linkWarn"></p>
         <div class="row"><button id="syncShare" data-t="share"></button><button class="second" id="syncStop" data-t="stop"></button></div>
       </div>
-    </details>
-  </section>
+  </details>
 
-  <div id="app">
-    <section>
-      <h2 data-t="load"></h2>
-      <label class="btn"><span data-t="choose"></span>
-        <input type="file" id="files" multiple="" accept=".csv,.txt,.xml,.pdf,text/csv,application/pdf,text/xml">
-      </label>
-      <button class="second" id="demo" data-t="demo"></button>
-      <p class="muted" data-t="loadHint"></p>
-      <div id="status" role="status"></div>
-    </section>
-
-    <section>
-      <h2 data-t="who"></h2>
-      <div id="persons"></div>
-      <button class="second" id="addPerson" data-t="addPerson"></button>
-      <div class="row"><label><input type="radio" name="mode" value="equal"> <span data-t="equal"></span></label></div>
-      <div class="row"><label><input type="radio" name="mode" value="income"> <span data-t="income"></span></label></div>
-      <div class="row"><label for="buffer" data-t="buffer"></label><input type="number" id="buffer" min="0" max="100" inputmode="numeric" style="width:90px"></div>
-    </section>
-
-    <div id="results" hidden="">
-      <section>
-        <h2 data-t="nowTitle"></h2>
-        <div id="now"></div>
-      </section>
-      <section>
-        <h2 data-t="baseTitle"></h2>
-        <div class="row"><label for="filter" data-t="month"></label><select id="filter"></select></div>
-        <div id="base"></div>
-      </section>
-      <section>
-        <h2 data-t="transfer"></h2>
-        <div id="transfer"></div>
-      </section>
-      <section>
-        <h2 data-t="overview"></h2>
-        <div id="overview"></div>
-      </section>
-      <section>
-        <h2 data-t="monthsTitle"></h2>
-        <p class="muted" data-t="monthsHint"></p>
-        <div class="row" id="months"></div>
-      </section>
-      <section>
-        <h2 data-t="catsTitle"></h2>
-        <p class="muted" data-t="catsHint"></p>
-        <div id="cats"></div>
-      </section>
-      <section>
-        <button class="second" id="reset" data-t="reset"></button>
-        <p class="muted" id="where"></p>
-      </section>
-    </div>
-  </div>
 </main>
 
 <script>
@@ -157,7 +168,7 @@ const TEXT = {
  de:{title:"Finanzen",load:"1. Kontoauszüge laden",choose:"Dateien auswählen",demo:"Beispiel ansehen",
   loadHint:"Am besten CSV oder CAMT (XML) aus dem Online-Banking. PDF geht auch, ist aber weniger zuverlässig. Ideal sind 12 Monate, damit Jahresbeiträge mitzählen.",
   who:"2. Wer zahlt ein?",addPerson:"+ Person",person:"Person",name:"Name",net:"Netto €",remove:"Entfernen",equal:"Zu gleichen Teilen",income:"Fair nach Netto-Einkommen",buffer:"Puffer für Unerwartetes (%)",
-  transfer:"Monatlich überweisen",overview:"Analyse pro Monat",baseTitle:"Ausgaben nach Monat",month:"Monat",average:"Durchschnitt",baseSum:"Summe Basis",other:"Weitere Ausgaben",total:"Ausgaben gesamt",nowTitle:"Aktueller Stand",balance:"Kontostand",asOf:"Stand laut Auszug vom",noBalance:"Lade den PDF-Auszug (noch einmal), damit der Kontostand erscheint.",paysNow:"Zahlt ein im",extraIn:"Weitere Eingänge",needNames:"Trag unter „Wer zahlt ein?“ eure Vornamen ein, dann werden die Einzahlungen zugeordnet.",perPerson:"ohne Puffer",withBuffer:"mit Puffer",inc:"Einnahmen",exp:"Ausgaben",diff:"Differenz",verified:"PDF geprüft: alle Beträge passen zum Kontostand.",needMonth:"Bitte mindestens einen Monat auswählen.",
+  transfer:"Monatlich überweisen",overview:"Analyse pro Monat",baseTitle:"Ausgaben nach Monat",month:"Monat",year:"Jahr",allYears:"Alle Jahre",toBase:"Zur Basis hinzufügen",fromBase:"Aus der Basis entfernen",baseEdit:"Mit + und − legst du fest, was zur Basis gehört. Antippen zeigt die Buchungen.",average:"Durchschnitt",baseSum:"Summe Basis",other:"Weitere Ausgaben",total:"Ausgaben gesamt",nowTitle:"Aktueller Stand",balance:"Kontostand",asOf:"Stand laut Auszug vom",noBalance:"Lade den PDF-Auszug (noch einmal), damit der Kontostand erscheint.",paysNow:"Zahlt ein im",extraIn:"Weitere Eingänge",needNames:"Trag unter „Wer zahlt ein?“ eure Vornamen ein, dann werden die Einzahlungen zugeordnet.",perPerson:"ohne Puffer",withBuffer:"mit Puffer",inc:"Einnahmen",exp:"Ausgaben",diff:"Differenz",verified:"PDF geprüft: alle Beträge passen zum Kontostand.",needMonth:"Bitte mindestens einen Monat auswählen.",
   summary:(avg,n,buf,need)=>`Ausgaben im Schnitt ${avg} pro Monat (${n} ${n===1?"Monat":"Monate"}), mit ${buf} % Puffer ${need}. Auf 5 € aufgerundet.`,
   needIncome:"Trage bei allen das Netto-Einkommen ein. Bis dahin wird gleich geteilt.",few:"Weniger als 12 Monate: Jahresbeiträge (z. B. Versicherungen) können fehlen oder zu stark zählen.",
   monthsTitle:"Welche Monate zählen?",monthsHint:"Angebrochene Monate am besten abwählen, sie verfälschen den Durchschnitt.",
@@ -175,7 +186,7 @@ const TEXT = {
  es:{title:"Finanzas",load:"1. Cargar extractos",choose:"Elegir archivos",demo:"Ver ejemplo",
   loadHint:"Lo mejor es CSV o CAMT (XML) de la banca online. El PDF también sirve, pero es menos fiable. Lo ideal son 12 meses para incluir los pagos anuales.",
   who:"2. ¿Quién aporta?",addPerson:"+ Persona",person:"Persona",name:"Nombre",net:"Neto €",remove:"Quitar",equal:"A partes iguales",income:"Proporcional al sueldo neto",buffer:"Margen para imprevistos (%)",
-  transfer:"Transferir cada mes",overview:"Análisis por mes",baseTitle:"Gastos por mes",month:"Mes",average:"Media",baseSum:"Total base",other:"Otros gastos",total:"Gastos totales",nowTitle:"Situación actual",balance:"Saldo",asOf:"Según el extracto del",noBalance:"Carga (otra vez) el extracto en PDF para ver el saldo.",paysNow:"Aportación en",extraIn:"Otros ingresos",needNames:"Escribe vuestros nombres en «¿Quién aporta?» para asignar las aportaciones.",perPerson:"sin margen",withBuffer:"con margen",inc:"Ingresos",exp:"Gastos",diff:"Diferencia",verified:"PDF comprobado: todos los importes cuadran con el saldo.",needMonth:"Elige al menos un mes.",
+  transfer:"Transferir cada mes",overview:"Análisis por mes",baseTitle:"Gastos por mes",month:"Mes",year:"Año",allYears:"Todos los años",toBase:"Añadir a la base",fromBase:"Quitar de la base",baseEdit:"Con + y − decides qué forma parte de la base. Toca para ver los movimientos.",average:"Media",baseSum:"Total base",other:"Otros gastos",total:"Gastos totales",nowTitle:"Situación actual",balance:"Saldo",asOf:"Según el extracto del",noBalance:"Carga (otra vez) el extracto en PDF para ver el saldo.",paysNow:"Aportación en",extraIn:"Otros ingresos",needNames:"Escribe vuestros nombres en «¿Quién aporta?» para asignar las aportaciones.",perPerson:"sin margen",withBuffer:"con margen",inc:"Ingresos",exp:"Gastos",diff:"Diferencia",verified:"PDF comprobado: todos los importes cuadran con el saldo.",needMonth:"Elige al menos un mes.",
   summary:(avg,n,buf,need)=>`Gasto medio de ${avg} al mes (${n} ${n===1?"mes":"meses"}), con un margen del ${buf} % son ${need}. Redondeado hacia arriba a 5 €.`,
   needIncome:"Introduce el sueldo neto de todos. Mientras tanto se reparte a partes iguales.",few:"Menos de 12 meses: los pagos anuales (p. ej. seguros) pueden faltar o pesar demasiado.",
   monthsTitle:"¿Qué meses cuentan?",monthsHint:"Mejor desmarca los meses incompletos, porque distorsionan la media.",
@@ -200,7 +211,7 @@ const locale = () => lang==="es" ? "es-ES" : "de-DE";
 
 // ---------- Speicher ----------
 const KEY = "haushaltskasse-v2";
-const fresh = () => ({tx:{}, persons:[{name:"",income:""},{name:"",income:""}], mode:"equal", buffer:10, learned:{}, off:{}, over:{}, balance:null});
+const fresh = () => ({tx:{}, persons:[{name:"",income:""},{name:"",income:""}], mode:"equal", buffer:10, learned:{}, off:{}, over:{}, balance:null, base:{}, year:""});
 const loadLocal = () => { try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) { return fresh(); } };
 const SYNCKEY = "finanzen-sync";
 let shared = null;
@@ -423,7 +434,10 @@ const allTx = () => Object.entries(S.tx).map(([id,t])=>({...t, id, cat:catOf(t,i
 // ---------- Berechnen ----------
 const roundUp5 = v => Math.ceil(Math.round(v*100)/500)*5;
 function calc(tx){
-  const months = [...new Set(tx.map(t=>t.date.slice(0,7)))].sort();
+  const all = [...new Set(tx.map(t=>t.date.slice(0,7)))].sort();
+  const years = [...new Set(all.map(m=>m.slice(0,4)))];
+  const year = years.includes(S.year) ? S.year : "";
+  const months = all.filter(m=>m.startsWith(year));
   const active = months.filter(m=>!S.off[m]);
   const cats = {};
   for (const t of tx){
@@ -438,29 +452,43 @@ function calc(tx){
   const byIncome = S.mode==="income" && incomes.every(v=>v>0);
   const total = incomes.reduce((a,b)=>a+b,0);
   const shares = S.persons.map((p,i)=>byIncome ? incomes[i]/total : 1/S.persons.length);
-  return {months, active, cats, n, average, need, byIncome, shares, pay:shares.map(s=>roundUp5(need*s))};
+  return {years, year, months, active, cats, n, average, need, byIncome, shares, pay:shares.map(s=>roundUp5(need*s))};
 }
 
 // ---------- Anzeigen ----------
 const personName = (p,i) => p.name || `${T().person} ${i+1}`;
-const openMonths = new Set();
-function renderOverview(tx){
-  const months = [...new Set(tx.map(t=>t.date.slice(0,7)))].sort().reverse();
-  $("overview").replaceChildren(...months.map(m=>{
-    let income=0, spent=0; const cats={};
-    for (const t of tx){
-      if (!t.date.startsWith(m) || t.cat===IGNORE) continue;
-      if (t.cat===INCOME) income+=t.amount; else { cats[t.cat]=(cats[t.cat]||0)-t.amount; spent-=t.amount; }
-    }
-    const label = new Date(m+"-15").toLocaleDateString(locale(),{month:"long",year:"numeric"});
-    const d = el("details",{open:openMonths.has(m)},el("summary",{},el("span",{textContent:label}),el("strong",{textContent:eur(spent)})));
-    d.append(el("p",{className:"muted",textContent:`${T().inc} ${eur(income)} · ${T().exp} ${eur(spent)} · ${T().diff} ${eur(income-spent)}`}));
-    const max = Math.max(1,...Object.values(cats));
-    for (const [cat,sum] of Object.entries(cats).sort((a,b)=>b[1]-a[1])){
-      const bar=el("i"); bar.style.width=Math.max(0,sum/max*100)+"%";
-      d.append(el("div",{className:"row",style:"justify-content:space-between;margin-bottom:0"},el("span",{textContent:catName(cat)}),el("span",{textContent:eur(sum)})), el("div",{className:"bar"},bar));
-    }
-    d.addEventListener("toggle",()=>d.open?openMonths.add(m):openMonths.delete(m));
+const open = new Set();
+const newest = list => [...list].sort((a,b)=>b.date.localeCompare(a.date));
+function txRow(t){
+  const sel = el("select",{ariaLabel:T().category,onchange:e=>move(t,e.target.value)},...CATS.map(x=>el("option",{value:x,textContent:catName(x),selected:x===t.cat})));
+  return el("div",{className:"tx"},el("span",{className:"name",textContent:`${t.date.split("-").reverse().join(".")} · ${t.name||t.text||T().noName}`}),el("strong",{textContent:eur(t.amount)}),el("span",{className:"muted name",textContent:t.name?t.text.slice(0,90):""}),el("span"),sel);
+}
+// Eine aufklappbare Zeile: Name, Betrag, optional ein Knopf, darunter die Buchungen
+function group(key, label, value, list, button, extra){
+  const right = el("span",{className:"amountbox"},el("strong",{textContent:value}));
+  if (button) right.append(button);
+  const d = el("details",{open:open.has(key)},el("summary",{},el("span",{textContent:label}),right));
+  if (extra) d.append(...extra);
+  const fill = () => { if (d.dataset.filled) return; d.dataset.filled=1; d.append(...newest(list).map(txRow)); };
+  if (d.open) fill();
+  d.addEventListener("toggle",()=>{ if(d.open){open.add(key);fill();} else open.delete(key); });
+  return d;
+}
+const bar = (v,max) => { const i=el("i"); i.style.width=Math.max(0,v/max*100)+"%"; return el("div",{className:"bar"},i); };
+function renderOverview(tx,r){
+  $("overview").replaceChildren(...[...r.months].reverse().map(m=>{
+    const list = tx.filter(t=>t.date.startsWith(m) && t.cat!==IGNORE);
+    const cats={};
+    for (const t of list) (cats[t.cat] ||= []).push(t);
+    const sumOf = l => l.reduce((a,t)=>a+t.amount,0);
+    const income = sumOf(cats[INCOME]||[]); const incomeList = cats[INCOME]||[]; delete cats[INCOME];
+    const rows = Object.entries(cats).map(([c,l])=>[c,l,-sumOf(l)]).sort((a,b)=>b[2]-a[2]);
+    const spent = rows.reduce((a,x)=>a+x[2],0), max = Math.max(1,...rows.map(x=>x[2]));
+    const d = el("details",{open:open.has("ov|"+m)},el("summary",{},el("span",{textContent:monthName(m)}),el("strong",{textContent:eur(spent)})));
+    d.append(el("p",{className:"muted",textContent:`${T().inc} ${eur(income)} · ${T().exp} ${eur(spent)} · ${T().diff} ${eur(income-spent)}`}),
+      group(`ov|${m}|in`,T().inc,eur(income),incomeList),
+      ...rows.map(([c,l,v])=>group(`ov|${m}|${c}`,catName(c),eur(v),l,null,[bar(v,max)])));
+    d.addEventListener("toggle",e=>{ if (e.target===d) d.open?open.add("ov|"+m):open.delete("ov|"+m); });
     return d;
   }));
 }
@@ -471,40 +499,52 @@ const line = (a,b,cls) => el("div",{className:cls||"row",style:"display:flex;jus
 const monthName = m => new Date(m+"-15").toLocaleDateString(locale(),{month:"long",year:"numeric"});
 function renderNow(tx){
   const box = $("now"); box.replaceChildren();
-  if (S.balance) box.append(line(T().balance,eur(S.balance.value),"pay"), el("p",{className:"muted",textContent:`${T().asOf} ${S.balance.date.split("-").reverse().join(".")}`}));
+  if (S.balance) box.append(group("now|all",T().balance,eur(S.balance.value),tx,null,[el("p",{className:"muted",textContent:`${T().asOf} ${S.balance.date.split("-").reverse().join(".")}`})]));
   else box.append(el("p",{className:"muted",textContent:T().noBalance}));
   // Einzahlungen des neuesten Monats, zugeordnet über den Vornamen
   const incoming = tx.filter(t=>t.cat===INCOME);
   if (!incoming.length) return;
   const month = incoming.map(t=>t.date.slice(0,7)).sort().pop();
   let rest = incoming.filter(t=>t.date.startsWith(month));
+  const sum = l => eur(l.reduce((a,t)=>a+t.amount,0));
   S.persons.forEach((p,i)=>{
     const first = p.name.trim().split(/\s+/)[0].toLowerCase();
     if (first.length<2) return;
     const mine = rest.filter(t=>(t.name+" "+t.text).toLowerCase().includes(first));
     rest = rest.filter(t=>!mine.includes(t));
-    box.append(line(`${personName(p,i)}: ${T().paysNow} ${monthName(month)}`,eur(mine.reduce((a,t)=>a+t.amount,0)),"pay"));
+    box.append(group("now|p"+i,`${personName(p,i)}: ${T().paysNow} ${monthName(month)}`,sum(mine),mine));
   });
   if (S.persons.some(p=>p.name.trim().length<2)) box.append(el("p",{className:"warn",textContent:T().needNames}));
-  const other = rest.reduce((a,t)=>a+t.amount,0);
-  if (other) box.append(line(`${T().extraIn} (${monthName(month)})`,eur(other)));
+  if (rest.length) box.append(group("now|rest",`${T().extraIn} (${monthName(month)})`,sum(rest),rest));
 }
+const inBase = c => S.base[c] ?? BASE.includes(c);
 function renderBase(r,tx){
   const months = [...r.months].reverse();
   if (filter && !months.includes(filter)) filter = "";
   $("filter").replaceChildren(el("option",{value:"",textContent:T().average}),...months.map(m=>el("option",{value:m,textContent:monthName(m)})));
   $("filter").value = filter;
-  let cats = {};
-  if (filter) { for (const t of tx) if (t.date.startsWith(filter) && t.cat!==INCOME && t.cat!==IGNORE) cats[t.cat]=(cats[t.cat]||0)-t.amount; }
-  else for (const [c,v] of Object.entries(r.cats)) cats[c]=v.sum/r.n;
-  const sum = BASE.reduce((a,c)=>a+(cats[c]||0),0), buf = 1+(Number(S.buffer)||0)/100;
-  const others = Object.entries(cats).filter(([c])=>!BASE.includes(c)).sort((a,b)=>b[1]-a[1]);
-  const total = Object.values(cats).reduce((a,v)=>a+v,0);
-  $("base").replaceChildren(...BASE.map(c=>[c,cats[c]||0]).sort((a,b)=>b[1]-a[1]).map(([c,v])=>line(catName(c),eur(v))),
-    line(T().baseSum,eur(sum),"pay"),
+  const lists = {};
+  for (const t of tx){
+    const m = t.date.slice(0,7);
+    if ((filter ? m===filter : r.active.includes(m)) && t.cat!==INCOME && t.cat!==IGNORE) (lists[t.cat] ||= []).push(t);
+  }
+  const value = c => -(lists[c]||[]).reduce((a,t)=>a+t.amount,0) / (filter?1:r.n);
+  const rows = CATS.filter(c=>c!==INCOME && c!==IGNORE && (lists[c] || inBase(c))).sort((a,b)=>value(b)-value(a));
+  const row = c => {
+    const on = inBase(c);
+    const button = el("button",{className:"mini",textContent:on?"−":"+",ariaLabel:on?T().fromBase:T().toBase,title:on?T().fromBase:T().toBase,
+      onclick:e=>{ e.preventDefault(); e.stopPropagation(); change({base:{[c]:!on}}); render(); }});
+    return group("base|"+c,catName(c),eur(value(c)),lists[c]||[],button);
+  };
+  const mine = rows.filter(inBase), others = rows.filter(c=>!inBase(c));
+  const sum = mine.reduce((a,c)=>a+value(c),0), buf = 1+(Number(S.buffer)||0)/100;
+  const total = sum + others.reduce((a,c)=>a+value(c),0);
+  const all = cs => cs.flatMap(c=>lists[c]||[]);
+  $("base").replaceChildren(...mine.map(row),
+    group("base|sum",T().baseSum,eur(sum),all(mine)),
     ...S.persons.map((p,i)=>line(personName(p,i),`${eur(roundUp5(sum*r.shares[i]))} ${T().perPerson} · ${eur(roundUp5(sum*buf*r.shares[i]))} ${T().withBuffer}`)),
-    el("h2",{textContent:T().other,style:"margin-top:18px"}), ...others.map(([c,v])=>line(catName(c),eur(v))),
-    line(T().total,eur(total),"pay"));
+    el("h2",{textContent:T().other,style:"margin-top:18px"}), ...others.map(row),
+    group("base|total",T().total,eur(total),all(rows)));
 }
 function renderPersons(){
   $("persons").replaceChildren(...S.persons.map((p,i)=>{
@@ -518,7 +558,6 @@ function renderPersons(){
   document.querySelectorAll("[name=mode]").forEach(r=>r.checked=r.value===S.mode);
   $("buffer").value = S.buffer;
 }
-const open = new Set();
 function render(){
   const tx = allTx();
   $("results").hidden = !tx.length;
@@ -526,7 +565,9 @@ function render(){
   $("where").textContent = shared ? T().cloud : T().local;
   if (!tx.length) return;
   const r = calc(tx);
-  renderOverview(tx);
+  $("year").replaceChildren(el("option",{value:"",textContent:T().allYears}),...r.years.map(y=>el("option",{value:y,textContent:y})));
+  $("year").value = r.year;
+  renderOverview(tx,r);
   renderNow(tx);
   renderBase(r,tx);
   const box = $("transfer"); box.replaceChildren();
@@ -544,20 +585,11 @@ function render(){
   const max = Math.max(1,...Object.values(r.cats).map(c=>c.sum));
   const order = Object.keys(r.cats).sort((a,b)=>r.cats[b].sum-r.cats[a].sum).concat(INCOME,IGNORE);
   $("cats").replaceChildren(...order.map(cat=>{
-    const list = tx.filter(t=>t.cat===cat && r.active.includes(t.date.slice(0,7))).sort((a,b)=>b.date.localeCompare(a.date));
+    const list = tx.filter(t=>t.cat===cat && r.active.includes(t.date.slice(0,7)));
     if (!list.length) return "";
     const c = r.cats[cat];
     const value = c ? `${eur(c.sum/r.n)} / ${T().perMonth}` : `${list.length} ${T().bookings}`;
-    const sum = el("summary",{},el("span",{textContent:catName(cat)}),el("strong",{textContent:value}));
-    const d = el("details",{open:open.has(cat)},sum);
-    if (c){ const bar=el("i"); bar.style.width=Math.max(0,c.sum/max*100)+"%"; d.append(el("div",{className:"bar"},bar), el("p",{className:"muted",textContent:`${T().together} ${eur(c.sum)}`})); }
-    const fill = () => { if (d.dataset.filled) return; d.dataset.filled=1; list.forEach(t=>{
-      const sel = el("select",{ariaLabel:T().category,onchange:e=>move(t,e.target.value)},...CATS.map(x=>el("option",{value:x,textContent:catName(x),selected:x===t.cat})));
-      d.append(el("div",{className:"tx"},el("span",{className:"name",textContent:`${t.date.split("-").reverse().join(".")} · ${t.name||t.text||T().noName}`}),el("strong",{textContent:eur(t.amount)}),el("span",{className:"muted name",textContent:t.name?t.text.slice(0,90):""}),el("span"),sel));
-    }); };
-    if (d.open) fill();
-    d.addEventListener("toggle",()=>{ if(d.open){open.add(cat);fill();} else open.delete(cat); });
-    return d;
+    return group("cats|"+cat,catName(cat),value,list,null,c?[bar(c.sum,max),el("p",{className:"muted",textContent:`${T().together} ${eur(c.sum)}`})]:null);
   }));
 }
 function move(t,cat){
@@ -580,7 +612,7 @@ let stream = null, busy = false, again = false, state = "";
 const remember = () => { try { localStorage.setItem(SYNCKEY, JSON.stringify(shared)); } catch(e) {} };
 // In Firebase-Schlüsseln sind . # $ [ ] / verboten
 const enc = k => encodeURIComponent(k).replace(/\./g,"%2E");
-const MAPS = ["tx","learned","off","over"];
+const MAPS = ["tx","learned","off","over","base"];
 function paths(patch){
   const out={};
   for (const [k,v] of Object.entries(patch))
@@ -685,6 +717,18 @@ $("syncStop").onclick = () => {
 };
 
 // ---------- Bedienung ----------
+const CLOSEDKEY = "finanzen-zu";
+let closed = [];
+try { closed = JSON.parse(localStorage.getItem(CLOSEDKEY)) || []; } catch(e) {}
+document.querySelectorAll("details.card[id^=sec-]").forEach(d=>{
+  if (closed.includes(d.id)) d.open = false;
+  d.addEventListener("toggle",e=>{
+    if (e.target!==d) return;
+    closed = closed.filter(x=>x!==d.id); if (!d.open) closed.push(d.id);
+    try { localStorage.setItem(CLOSEDKEY,JSON.stringify(closed)); } catch(x) {}
+  });
+});
+$("year").onchange = e => { filter=""; change({year:e.target.value}); render(); };
 $("filter").onchange = e => { filter=e.target.value; try{localStorage.setItem(FILTERKEY,filter);}catch(x){} render(); };
 $("lang").onclick = () => { lang = lang==="de"?"es":"de"; try{localStorage.setItem(LANGKEY,lang);}catch(e){} $("status").replaceChildren(); applyLanguage(); };
 function endDemo(){ if (!demoMode) return; demoMode=false; S = loadLocal(); renderPersons(); render(); }
