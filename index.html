@@ -47,6 +47,9 @@
   summary h2{margin:10px 0}
   .amountbox{display:flex;gap:8px;align-items:center;white-space:nowrap}
   button.mini{padding:2px 11px;background:none;color:var(--accent);border:1px solid var(--line);font-size:1.1rem}
+  dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;max-width:340px;width:90%}
+  dialog::backdrop{background:#0008}
+  dialog button{min-width:90px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -108,10 +111,11 @@
         <p class="muted" data-t="catsHint"></p>
         <div id="cats"></div>
       </details>
-      <section>
+      <details class="card" id="sec-data">
+        <summary><h2 data-t="dataTitle"></h2></summary>
         <button class="second" id="reset" data-t="reset"></button>
         <p class="muted" id="where"></p>
-      </section>
+      </details>
     </div>
   </div>
 
@@ -132,6 +136,13 @@
   </details>
 
 </main>
+<dialog id="ask">
+  <p id="askText"></p>
+  <form method="dialog" class="row" style="justify-content:flex-end">
+    <button class="second" value="yes" data-t="yes"></button>
+    <button value="no" data-t="no" autofocus=""></button>
+  </form>
+</dialog>
 
 <script>
 "use strict";
@@ -175,7 +186,7 @@ const TEXT = {
   monthsTitle:"Welche Monate zählen?",monthsHint:"Angebrochene Monate am besten abwählen, sie verfälschen den Durchschnitt.",
   catsTitle:"Ausgaben nach Kategorie",catsHint:"Antippen zum Aufklappen. Falsch einsortiert? Kategorie ändern, die App merkt sich das für diesen Empfänger.",
   perMonth:"Monat",bookings:"Buchungen",together:"Zusammen",category:"Kategorie",noName:"ohne Name",
-  reset:"Alle Daten löschen",confirmReset:"Wirklich alle Daten löschen?",confirmResetCloud:"Wirklich alle Daten löschen? Das gilt für euch beide!",
+  dataTitle:"Daten löschen",reset:"Alle Daten löschen",yes:"Ja",no:"Nein",confirmReset:"Wirklich alle Daten löschen?",confirmResetCloud:"Wirklich alle Daten löschen? Das gilt für euch beide!",
   local:"Die Daten sind nur in diesem Browser auf diesem Gerät gespeichert.",cloud:"Die Daten liegen in eurer Firebase-Datenbank und sind für euch beide gleich.",
   shared:"👫 Gemeinsam nutzen",dbLabel:"Adresse deiner Firebase Realtime Database:",create:"Gemeinsame Finanzen starten",orJoin:"Oder den Einladungslink einfügen:",inviteLink:"Einladungslink",join:"Beitreten",share:"Einladungslink teilen",stop:"Dieses Handy trennen",
   linkWarn:"Wer diesen Link hat, kann eure Daten lesen, ändern und löschen. Schick ihn nur euch beiden.",
@@ -193,7 +204,7 @@ const TEXT = {
   monthsTitle:"¿Qué meses cuentan?",monthsHint:"Mejor desmarca los meses incompletos, porque distorsionan la media.",
   catsTitle:"Gastos por categoría",catsHint:"Toca para desplegar. ¿Mal clasificado? Cambia la categoría y la app lo recordará para ese destinatario.",
   perMonth:"mes",bookings:"movimientos",together:"Total",category:"Categoría",noName:"sin nombre",
-  reset:"Borrar todos los datos",confirmReset:"¿Seguro que quieres borrar todos los datos?",confirmResetCloud:"¿Seguro que quieres borrar todos los datos? ¡Se borran para los dos!",
+  dataTitle:"Borrar datos",reset:"Borrar todos los datos",yes:"Sí",no:"No",confirmReset:"¿Seguro que quieres borrar todos los datos?",confirmResetCloud:"¿Seguro que quieres borrar todos los datos? ¡Se borran para los dos!",
   local:"Los datos solo se guardan en este navegador y en este dispositivo.",cloud:"Los datos están en vuestro proyecto de Firebase y los dos veis lo mismo.",
   shared:"👫 Usar en común",dbLabel:"Dirección de tu Firebase Realtime Database:",create:"Crear finanzas compartidas",orJoin:"O pega el enlace de invitación:",inviteLink:"Enlace de invitación",join:"Unirse",share:"Compartir enlace de invitación",stop:"Desconectar este móvil",
   linkWarn:"Quien tenga este enlace puede leer, cambiar y borrar vuestros datos. Envíalo solo entre vosotros dos.",
@@ -207,7 +218,8 @@ const LANGKEY = "haushaltskasse-sprache";
 let lang = (navigator.language||"").startsWith("es") ? "es" : "de";
 try { lang = localStorage.getItem(LANGKEY) === "es" ? "es" : localStorage.getItem(LANGKEY) === "de" ? "de" : lang; } catch(e) {}
 const T = () => TEXT[lang];
-const catName = c => lang==="es" ? CAT_ES[c] : (CAT_DE[c] || c);
+const ICONS = {"Kredit":"🏦","Nahrung":"🍎","Wohnen":"🏠","Schule & Kinder":"🎒","Energie & Internet":"💡","Sparen":"🐷","Steuern & Gebühren":"🏛️","Restaurant & Lieferdienst":"🍽️","Flüge & Fähren":"✈️","Hotel & Unterkunft":"🏨","Freizeit & Urlaub":"🎡","Mobilität":"🚗","Versicherung":"🛡️","Gesundheit":"💊","Kleidung & Drogerie":"👕","Haushalt & Einrichtung":"🛋️","Online-Shopping":"📦","Abos & Digitales":"📱","Bizum (privat)":"💸","Bargeld":"💶","Sonstiges":"❓","Einzahlung":"💰","Nicht mitzählen":"🚫"};
+const catName = c => `${ICONS[c]||"❓"} ${lang==="es" ? CAT_ES[c] : (CAT_DE[c] || c)}`;
 const locale = () => lang==="es" ? "es-ES" : "de-DE";
 
 // ---------- Speicher ----------
@@ -487,7 +499,7 @@ function renderOverview(tx,r){
     const spent = rows.reduce((a,x)=>a+x[2],0), max = Math.max(1,...rows.map(x=>x[2]));
     const d = el("details",{open:open.has("ov|"+m)},el("summary",{},el("span",{textContent:monthName(m)}),el("strong",{textContent:eur(spent)})));
     d.append(el("p",{className:"muted",textContent:`${T().inc} ${eur(income)} · ${T().exp} ${eur(spent)} · ${T().diff} ${eur(income-spent)}`}),
-      group(`ov|${m}|in`,T().inc,eur(income),incomeList),
+      group(`ov|${m}|in`,catName(INCOME).split(" ")[0]+" "+T().inc,eur(income),incomeList),
       ...rows.map(([c,l,v])=>group(`ov|${m}|${c}`,catName(c),eur(v),l,null,[bar(v,max)])));
     d.addEventListener("toggle",e=>{ if (e.target===d) d.open?open.add("ov|"+m):open.delete("ov|"+m); });
     return d;
@@ -765,9 +777,15 @@ $("demo").onclick = () => {
 $("addPerson").onclick = () => { change({persons:[...S.persons,{name:"",income:""}]}); renderPersons(); render(); };
 document.querySelectorAll("[name=mode]").forEach(r=>r.onchange=()=>{change({mode:r.value});renderPersons();render();});
 $("buffer").onchange = e => { change({buffer:e.target.value}); render(); };
+// Ja/Nein-Frage; Schließen ohne Antwort zählt als Nein
+function askYesNo(text){
+  const d = $("ask");
+  $("askText").textContent = text; d.returnValue = "no"; d.showModal();
+  return new Promise(ok => d.addEventListener("close", ()=>ok(d.returnValue==="yes"), {once:true}));
+}
 $("reset").onclick = async () => {
   if (demoMode) { endDemo(); $("status").replaceChildren(); return; }
-  if (!confirm(shared?T().confirmResetCloud:T().confirmReset)) return;
+  if (!await askYesNo(shared?T().confirmResetCloud:T().confirmReset)) return;
   if (shared){
     shared.pending = {}; remember();
     try { await request(shared,"PUT",{v:1}); } catch(e) { alert(T().createFail); return; }
