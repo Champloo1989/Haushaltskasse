@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Sicherheit: die Seite darf keine Daten an fremde Server schicken -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; worker-src blob: https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.gstatic.com https://apis.google.com; worker-src blob: https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com https://www.gstatic.com https://*.googleapis.com; frame-src https://*.firebaseapp.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#14665a">
 <title>Haushaltskasse</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -36,65 +36,79 @@
   .tx .name{overflow-wrap:anywhere}
   .tx select{grid-column:1/-1}
   label.month{border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:10px}
   [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-  <h1>Haushaltskasse</h1>
+  <header>
+    <h1 data-t="title"></h1>
+    <button class="second" id="lang"></button>
+  </header>
 
-  <section>
-    <h2>1. Kontoauszüge laden</h2>
-    <label class="btn">Dateien auswählen
-      <input type="file" id="files" multiple="" accept=".csv,.txt,.xml,.pdf,text/csv,application/pdf,text/xml">
-    </label>
-    <button class="second" id="demo">Beispiel ansehen</button>
-    <p class="muted">Am besten CSV oder CAMT (XML) aus dem Online-Banking. PDF geht auch, ist aber weniger zuverlässig. Ideal sind 12 Monate, damit Jahresbeiträge mitzählen.</p>
-    <div id="status" role="status"></div>
+  <section id="account" hidden="">
+    <p id="who" class="muted"></p>
+    <button id="login" data-t="login" hidden=""></button>
+    <button class="second" id="logout" data-t="logout" hidden=""></button>
+    <p id="cloudError" class="warn" role="alert"></p>
   </section>
 
-  <section>
-    <h2>2. Wer zahlt ein?</h2>
-    <div id="persons"></div>
-    <button class="second" id="addPerson">+ Person</button>
-    <div class="row"><label><input type="radio" name="mode" value="equal"> Zu gleichen Teilen</label></div>
-    <div class="row"><label><input type="radio" name="mode" value="income"> Fair nach Netto-Einkommen</label></div>
-    <div class="row"><label for="buffer">Puffer für Unerwartetes (%)</label><input type="number" id="buffer" min="0" max="100" inputmode="numeric" style="width:90px"></div>
-  </section>
+  <div id="app">
+    <section>
+      <h2 data-t="load"></h2>
+      <label class="btn"><span data-t="choose"></span>
+        <input type="file" id="files" multiple="" accept=".csv,.txt,.xml,.pdf,text/csv,application/pdf,text/xml">
+      </label>
+      <button class="second" id="demo" data-t="demo"></button>
+      <p class="muted" data-t="loadHint"></p>
+      <div id="status" role="status"></div>
+    </section>
 
-  <div id="results" hidden="">
     <section>
-      <h2>Monatlich überweisen</h2>
-      <div id="transfer"></div>
+      <h2 data-t="who"></h2>
+      <div id="persons"></div>
+      <button class="second" id="addPerson" data-t="addPerson"></button>
+      <div class="row"><label><input type="radio" name="mode" value="equal"> <span data-t="equal"></span></label></div>
+      <div class="row"><label><input type="radio" name="mode" value="income"> <span data-t="income"></span></label></div>
+      <div class="row"><label for="buffer" data-t="buffer"></label><input type="number" id="buffer" min="0" max="100" inputmode="numeric" style="width:90px"></div>
     </section>
-    <section>
-      <h2>Welche Monate zählen?</h2>
-      <p class="muted">Angebrochene Monate am besten abwählen, sie verfälschen den Durchschnitt.</p>
-      <div class="row" id="months"></div>
-    </section>
-    <section>
-      <h2>Ausgaben nach Kategorie</h2>
-      <p class="muted">Antippen zum Aufklappen. Falsch einsortiert? Kategorie ändern, die App merkt sich das für diesen Empfänger.</p>
-      <div id="cats"></div>
-    </section>
-    <section>
-      <button class="second" id="reset">Alle Daten löschen</button>
-      <p class="muted">Die Daten sind nur in diesem Browser auf diesem Gerät gespeichert.</p>
-    </section>
+
+    <div id="results" hidden="">
+      <section>
+        <h2 data-t="transfer"></h2>
+        <div id="transfer"></div>
+      </section>
+      <section>
+        <h2 data-t="monthsTitle"></h2>
+        <p class="muted" data-t="monthsHint"></p>
+        <div class="row" id="months"></div>
+      </section>
+      <section>
+        <h2 data-t="catsTitle"></h2>
+        <p class="muted" data-t="catsHint"></p>
+        <div id="cats"></div>
+      </section>
+      <section>
+        <button class="second" id="reset" data-t="reset"></button>
+        <p class="muted" id="where"></p>
+      </section>
+    </div>
   </div>
 </main>
 
+<script src="firebase-config.js"></script>
 <script>
 "use strict";
 // ---------- Kategorien: hier kannst du eigene Stichwörter ergänzen ----------
 const RULES = {
-  "Nahrung": ["rewe","edeka","aldi","lidl","penny","netto","kaufland","norma","alnatura","denns","bäcker","baecker","bäckerei","metzger","getränke","supermarkt","lieferando","restaurant","mcdonald","burger king","pizza"],
-  "Schule & Kinder": ["schule","schul","kita","kindergarten","hort","mensa","nachhilfe","musikschule","klassenfahrt","elternbeitrag","spielwaren","mytoys"],
-  "Wohnen": ["miete","hausgeld","wohnung","nebenkosten","grundsteuer","darlehen","baufinanz","ikea","obi","bauhaus","hornbach","toom"],
+  "Nahrung": ["mercadona","supermercado","rewe","edeka","aldi","lidl","penny","netto","kaufland","norma","alnatura","denns","bäcker","baecker","bäckerei","metzger","getränke","supermarkt","lieferando","restaurant","mcdonald","burger king","pizza"],
+  "Schule & Kinder": ["colegio","guarderia","guardería","schule","schul","kita","kindergarten","hort","mensa","nachhilfe","musikschule","klassenfahrt","elternbeitrag","spielwaren","mytoys"],
+  "Wohnen": ["alquiler","hipoteca","miete","hausgeld","wohnung","nebenkosten","grundsteuer","darlehen","baufinanz","ikea","obi","bauhaus","hornbach","toom"],
   "Energie & Internet": ["strom","gas","stadtwerke","vattenfall","e.on","eon energie","enbw","wasser","telekom","vodafone","o2","telefonica","1&1","rundfunk","beitragsservice","internet"],
   "Mobilität": ["tankstelle","aral","shell","esso","jet tank","totalenergies","db vertrieb","deutsche bahn","mvv","mvg","bvg","kfz","werkstatt","parken","deutschlandticket"],
-  "Versicherung": ["versicherung","allianz","huk","axa","ergo","debeka","generali","devk"],
-  "Gesundheit": ["apotheke","arzt","zahnarzt","praxis","klinik","optik","fielmann"],
+  "Versicherung": ["seguro","versicherung","allianz","huk","axa","ergo","debeka","generali","devk"],
+  "Gesundheit": ["farmacia","apotheke","arzt","zahnarzt","praxis","klinik","optik","fielmann"],
   "Kleidung & Drogerie": ["dm drogerie","dm-drogerie","rossmann","müller","h&m","c&a","zalando","deichmann","primark","kik"],
   "Freizeit & Urlaub": ["netflix","spotify","disney","kino","verein","fitness","sport","hotel","booking","airbnb","zoo","schwimmbad"],
   "Bargeld": ["bargeld","geldautomat","auszahlung","atm"],
@@ -102,16 +116,72 @@ const RULES = {
 };
 const INCOME = "Einzahlung", IGNORE = "Nicht mitzählen", OTHER = "Sonstiges";
 const CATS = [...Object.keys(RULES), OTHER, INCOME, IGNORE];
-const KEY = "haushaltskasse-v1";
-const fresh = () => ({tx:[], persons:[{name:"Person 1",income:""},{name:"Person 2",income:""}], mode:"equal", buffer:10, learned:{}, off:[]});
-let S = fresh(), demoMode = false;
-try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) {}
-const save = () => { if (demoMode) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { say("Speichern nicht möglich, die Daten sind nach dem Schließen weg.", true); } };
+
+// ---------- Texte ----------
+const CAT_ES = {"Nahrung":"Alimentación","Schule & Kinder":"Colegio y niños","Wohnen":"Vivienda","Energie & Internet":"Energía e internet","Mobilität":"Transporte","Versicherung":"Seguros","Gesundheit":"Salud","Kleidung & Drogerie":"Ropa y droguería","Freizeit & Urlaub":"Ocio y vacaciones","Bargeld":"Efectivo","Sparen":"Ahorro","Sonstiges":"Otros","Einzahlung":"Ingresos","Nicht mitzählen":"No contar"};
+const TEXT = {
+ de:{title:"Haushaltskasse",load:"1. Kontoauszüge laden",choose:"Dateien auswählen",demo:"Beispiel ansehen",
+  loadHint:"Am besten CSV oder CAMT (XML) aus dem Online-Banking. PDF geht auch, ist aber weniger zuverlässig. Ideal sind 12 Monate, damit Jahresbeiträge mitzählen.",
+  who:"2. Wer zahlt ein?",addPerson:"+ Person",person:"Person",name:"Name",net:"Netto €",remove:"Entfernen",equal:"Zu gleichen Teilen",income:"Fair nach Netto-Einkommen",buffer:"Puffer für Unerwartetes (%)",
+  transfer:"Monatlich überweisen",needMonth:"Bitte mindestens einen Monat auswählen.",
+  summary:(avg,n,buf,need)=>`Ausgaben im Schnitt ${avg} pro Monat (${n} ${n===1?"Monat":"Monate"}), mit ${buf} % Puffer ${need}. Auf 5 € aufgerundet.`,
+  needIncome:"Trage bei allen das Netto-Einkommen ein. Bis dahin wird gleich geteilt.",few:"Weniger als 12 Monate: Jahresbeiträge (z. B. Versicherungen) können fehlen oder zu stark zählen.",
+  monthsTitle:"Welche Monate zählen?",monthsHint:"Angebrochene Monate am besten abwählen, sie verfälschen den Durchschnitt.",
+  catsTitle:"Ausgaben nach Kategorie",catsHint:"Antippen zum Aufklappen. Falsch einsortiert? Kategorie ändern, die App merkt sich das für diesen Empfänger.",
+  perMonth:"Monat",bookings:"Buchungen",together:"Zusammen",category:"Kategorie",noName:"ohne Name",
+  reset:"Alle Daten löschen",confirmReset:"Wirklich alle Daten löschen?",confirmResetCloud:"Wirklich alle Daten löschen? Das gilt für euch beide!",
+  local:"Die Daten sind nur in diesem Browser auf diesem Gerät gespeichert.",cloud:"Die Daten liegen in eurem Firebase-Projekt und sind für euch beide gleich.",
+  login:"Mit Google anmelden",logout:"Abmelden",signedIn:"Angemeldet als",pleaseLogin:"Bitte melde dich an, um eure gemeinsamen Daten zu sehen.",
+  upload:"Auf diesem Gerät liegen schon Daten. In die gemeinsame Kasse übernehmen?",
+  denied:"Kein Zugriff. Steht deine E-Mail in den Firestore-Regeln?",cloudFail:"Firebase-Fehler",
+  added:n=>`${n} neue Buchungen.`,none:"keine Buchungen erkannt.",checkPdf:"PDF bitte prüfen: Stimmen Anzahl, Beträge und Plus/Minus?",readFail:"Fehler beim Lesen",
+  noSave:"Speichern nicht möglich, die Daten sind nach dem Schließen weg.",demoNote:"Beispieldaten, werden nicht gespeichert."},
+ es:{title:"Caja común",load:"1. Cargar extractos",choose:"Elegir archivos",demo:"Ver ejemplo",
+  loadHint:"Lo mejor es CSV o CAMT (XML) de la banca online. El PDF también sirve, pero es menos fiable. Lo ideal son 12 meses para incluir los pagos anuales.",
+  who:"2. ¿Quién aporta?",addPerson:"+ Persona",person:"Persona",name:"Nombre",net:"Neto €",remove:"Quitar",equal:"A partes iguales",income:"Proporcional al sueldo neto",buffer:"Margen para imprevistos (%)",
+  transfer:"Transferir cada mes",needMonth:"Elige al menos un mes.",
+  summary:(avg,n,buf,need)=>`Gasto medio de ${avg} al mes (${n} ${n===1?"mes":"meses"}), con un margen del ${buf} % son ${need}. Redondeado hacia arriba a 5 €.`,
+  needIncome:"Introduce el sueldo neto de todos. Mientras tanto se reparte a partes iguales.",few:"Menos de 12 meses: los pagos anuales (p. ej. seguros) pueden faltar o pesar demasiado.",
+  monthsTitle:"¿Qué meses cuentan?",monthsHint:"Mejor desmarca los meses incompletos, porque distorsionan la media.",
+  catsTitle:"Gastos por categoría",catsHint:"Toca para desplegar. ¿Mal clasificado? Cambia la categoría y la app lo recordará para ese destinatario.",
+  perMonth:"mes",bookings:"movimientos",together:"Total",category:"Categoría",noName:"sin nombre",
+  reset:"Borrar todos los datos",confirmReset:"¿Seguro que quieres borrar todos los datos?",confirmResetCloud:"¿Seguro que quieres borrar todos los datos? ¡Se borran para los dos!",
+  local:"Los datos solo se guardan en este navegador y en este dispositivo.",cloud:"Los datos están en vuestro proyecto de Firebase y los dos veis lo mismo.",
+  login:"Entrar con Google",logout:"Cerrar sesión",signedIn:"Sesión iniciada como",pleaseLogin:"Inicia sesión para ver vuestros datos comunes.",
+  upload:"En este dispositivo ya hay datos. ¿Pasarlos a la caja común?",
+  denied:"Sin acceso. ¿Está tu correo en las reglas de Firestore?",cloudFail:"Error de Firebase",
+  added:n=>`${n} movimientos nuevos.`,none:"no se han reconocido movimientos.",checkPdf:"Revisa el PDF: ¿son correctos el número, los importes y los signos?",readFail:"Error al leer",
+  noSave:"No se puede guardar; los datos se perderán al cerrar.",demoNote:"Datos de ejemplo, no se guardan."}
+};
+const LANGKEY = "haushaltskasse-sprache";
+let lang = (navigator.language||"").startsWith("es") ? "es" : "de";
+try { lang = localStorage.getItem(LANGKEY) === "es" ? "es" : localStorage.getItem(LANGKEY) === "de" ? "de" : lang; } catch(e) {}
+const T = () => TEXT[lang];
+const catName = c => lang==="es" ? CAT_ES[c] : c;
+const locale = () => lang==="es" ? "es-ES" : "de-DE";
+
+// ---------- Speicher ----------
+const KEY = "haushaltskasse-v2";
+const fresh = () => ({tx:{}, persons:[{name:"",income:""},{name:"",income:""}], mode:"equal", buffer:10, learned:{}, off:{}, over:{}});
+const loadLocal = () => { try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) { return fresh(); } };
+const useCloud = !!window.FIREBASE_CONFIG;
+let S = useCloud ? fresh() : loadLocal(), demoMode = false, cloud = null, user = null;
 
 const $ = id => document.getElementById(id);
 const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); Object.assign(n, attrs); n.append(...kids); return n; };
-const eur = v => v.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const eur = v => v.toLocaleString(locale(),{style:"currency",currency:"EUR"});
 function say(msg, warn){ $("status").append(el("p",{className:warn?"warn":"muted",textContent:msg})); }
+function merge(into, patch){
+  for (const [k,v] of Object.entries(patch))
+    if (v && typeof v==="object" && !Array.isArray(v)) merge(into[k] || (into[k]={}), v); else into[k]=v;
+}
+// Jede Änderung läuft hier durch: anzeigen, dann lokal oder in Firebase speichern
+function change(patch){
+  merge(S, patch);
+  if (demoMode) return;
+  if (useCloud) { if (user) cloud.send(patch); return; }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { say(T().noSave, true); }
+}
 
 // ---------- Einlesen ----------
 function parseAmount(s){
@@ -153,12 +223,12 @@ function parseCSV(text){
     for (let h=0; h<Math.min(rows.length,40); h++){
       const head = rows[h].map(x=>x.trim().toLowerCase());
       const find = (...res) => { for (const r of res){ const i=head.findIndex(x=>r.test(x)); if(i>=0) return i; } return -1; };
-      const date = find(/^buchungstag/, /^buchungsdatum/, /^buchung$/, /^datum/, /valuta|wertstellung/, /date/);
-      const amt = find(/^betrag/, /^umsatz( in|$| \()/, /betrag|amount/);
+      const date = find(/^buchungstag/, /^buchungsdatum/, /^buchung$/, /^datum/, /valuta|wertstellung/, /^fecha/, /date/);
+      const amt = find(/^betrag/, /^umsatz( in|$| \()/, /betrag|amount/, /^importe/);
       const soll = find(/^soll( |$|\()/), haben = find(/^haben( |$|\()/);
       if (date<0 || (amt<0 && (soll<0||haben<0))) continue;
       const names = head.map((x,i)=>/empfänger|auftraggeber|begünstigt|zahlungspflichtig|zahlungsbeteiligt|^name|payee/.test(x) && !/iban|konto|bic|id/.test(x) ? i : -1).filter(i=>i>=0);
-      const purpose = find(/verwendungszweck/, /buchungstext/, /beschreibung|reference/);
+      const purpose = find(/verwendungszweck/, /buchungstext/, /beschreibung|reference/, /^concepto|^descripci/);
       const sh = find(/^soll ?\/ ?haben|^s\/h$/);
       const out=[];
       for (const r of rows.slice(h+1)){
@@ -240,8 +310,9 @@ function decode(buf){
 
 // ---------- Einsortieren ----------
 const payeeKey = t => (t.name || t.text).toLowerCase().replace(/\d+/g,"").replace(/\s+/g," ").trim().slice(0,40);
-function guess(t){
+function catOf(t,id){
   const k = payeeKey(t)+(t.amount>0?"+":"-");
+  if (S.over[id]) return S.over[id];
   if (S.learned[k]) return S.learned[k];
   if (t.amount>0) return INCOME;
   const hay = (t.name+" "+t.text).toLowerCase();
@@ -253,22 +324,36 @@ function guess(t){
     }
   return OTHER;
 }
-// Gleiche Datei zweimal geladen? Nicht doppelt zählen (echte Doppelkäufe bleiben)
+// Jede Buchung bekommt eine feste Kennung: dieselbe Datei doppelt (auch von
+// der zweiten Person) zählt nur einmal, echte Doppelkäufe bleiben erhalten.
+function hash(str){
+  let a=0xdeadbeef, b=0x41c6ce57;
+  for (let i=0;i<str.length;i++){ const c=str.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677); }
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);
+  b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+  return (b>>>0).toString(36)+(a>>>0).toString(36);
+}
 function addTx(list){
-  const k = t => [t.date,t.amount,t.name,t.text].join("|");
-  const have = {}; S.tx.forEach(t=>have[k(t)]=(have[k(t)]||0)+1);
-  let n=0;
-  for (const t of list){ if (have[k(t)]>0){ have[k(t)]--; continue; } t.cat=guess(t); S.tx.push(t); n++; }
+  const seen={}, add={};
+  for (const t of list){
+    const k=[t.date,t.amount,t.name,t.text].join("|");
+    seen[k]=(seen[k]||0)+1;
+    const id=t.date.slice(0,7)+"_"+hash(k+"|"+seen[k]);
+    if (!S.tx[id]) add[id]={date:t.date,amount:t.amount,name:t.name,text:t.text};
+  }
+  const n=Object.keys(add).length;
+  if (n) change({tx:add});
   return n;
 }
+const allTx = () => Object.entries(S.tx).map(([id,t])=>({...t, id, cat:catOf(t,id)}));
 
 // ---------- Berechnen ----------
 const roundUp5 = v => Math.ceil(Math.round(v*100)/500)*5;
-function calc(){
-  const months = [...new Set(S.tx.map(t=>t.date.slice(0,7)))].sort();
-  const active = months.filter(m=>!S.off.includes(m));
+function calc(tx){
+  const months = [...new Set(tx.map(t=>t.date.slice(0,7)))].sort();
+  const active = months.filter(m=>!S.off[m]);
   const cats = {};
-  for (const t of S.tx){
+  for (const t of tx){
     if (!active.includes(t.date.slice(0,7)) || t.cat===INCOME || t.cat===IGNORE) continue;
     const c = cats[t.cat] || (cats[t.cat]={sum:0});
     c.sum -= t.amount; // Erstattungen werden abgezogen
@@ -284,12 +369,14 @@ function calc(){
 }
 
 // ---------- Anzeigen ----------
+const personName = (p,i) => p.name || `${T().person} ${i+1}`;
 function renderPersons(){
   $("persons").replaceChildren(...S.persons.map((p,i)=>{
-    const name = el("input",{type:"text",value:p.name,ariaLabel:"Name",oninput:e=>{p.name=e.target.value;save();render();}});
-    const inc = el("input",{type:"number",value:p.income,min:"0",placeholder:"Netto €",ariaLabel:"Netto-Einkommen",hidden:S.mode!=="income",oninput:e=>{p.income=e.target.value;save();render();}});
+    const set = (field,value) => { const persons=S.persons.map(x=>({...x})); persons[i][field]=value; change({persons}); render(); };
+    const name = el("input",{type:"text",value:p.name,placeholder:`${T().person} ${i+1}`,ariaLabel:T().name,onchange:e=>set("name",e.target.value)});
+    const inc = el("input",{type:"number",value:p.income,min:"0",placeholder:T().net,ariaLabel:T().net,hidden:S.mode!=="income",onchange:e=>set("income",e.target.value)});
     const row = el("div",{className:"row person"},name,inc);
-    if (S.persons.length>2) row.append(el("button",{className:"second",textContent:"✕",ariaLabel:"Entfernen",onclick:()=>{S.persons.splice(i,1);save();renderPersons();render();}}));
+    if (S.persons.length>2) row.append(el("button",{className:"second",textContent:"✕",ariaLabel:T().remove,onclick:()=>{change({persons:S.persons.filter((x,j)=>j!==i)});renderPersons();render();}}));
     return row;
   }));
   document.querySelectorAll("[name=mode]").forEach(r=>r.checked=r.value===S.mode);
@@ -297,34 +384,37 @@ function renderPersons(){
 }
 const open = new Set();
 function render(){
-  $("results").hidden = !S.tx.length;
-  if (!S.tx.length) return;
-  const r = calc();
+  const tx = allTx();
+  $("results").hidden = !tx.length;
+  $("demo").hidden = !demoMode && (!!user || tx.length>0);
+  $("where").textContent = useCloud ? T().cloud : T().local;
+  if (!tx.length) return;
+  const r = calc(tx);
   const box = $("transfer"); box.replaceChildren();
-  if (!r.active.length) box.append(el("p",{className:"warn",textContent:"Bitte mindestens einen Monat auswählen."}));
+  if (!r.active.length) box.append(el("p",{className:"warn",textContent:T().needMonth}));
   else {
-    S.persons.forEach((p,i)=>box.append(el("div",{className:"pay"},el("span",{textContent:`${p.name} (${Math.round(r.shares[i]*100)} %)`}),el("strong",{className:"total",textContent:eur(r.pay[i])}))));
-    box.append(el("p",{className:"muted",textContent:`Ausgaben im Schnitt ${eur(r.average)} pro Monat (${r.n} ${r.n===1?"Monat":"Monate"}), mit ${Number(S.buffer)||0} % Puffer ${eur(r.need)}. Auf 5 € aufgerundet.`}));
-    if (S.mode==="income" && !r.byIncome) box.append(el("p",{className:"warn",textContent:"Trage bei allen das Netto-Einkommen ein. Bis dahin wird gleich geteilt."}));
-    if (r.n<12) box.append(el("p",{className:"warn",textContent:"Weniger als 12 Monate: Jahresbeiträge (z. B. Versicherungen) können fehlen oder zu stark zählen."}));
+    S.persons.forEach((p,i)=>box.append(el("div",{className:"pay"},el("span",{textContent:`${personName(p,i)} (${Math.round(r.shares[i]*100)} %)`}),el("strong",{className:"total",textContent:eur(r.pay[i])}))));
+    box.append(el("p",{className:"muted",textContent:T().summary(eur(r.average),r.n,Number(S.buffer)||0,eur(r.need))}));
+    if (S.mode==="income" && !r.byIncome) box.append(el("p",{className:"warn",textContent:T().needIncome}));
+    if (r.n<12) box.append(el("p",{className:"warn",textContent:T().few}));
   }
   $("months").replaceChildren(...r.months.map(m=>{
-    const cb = el("input",{type:"checkbox",checked:!S.off.includes(m),onchange:e=>{S.off=e.target.checked?S.off.filter(x=>x!==m):[...S.off,m];save();render();}});
+    const cb = el("input",{type:"checkbox",checked:!S.off[m],onchange:e=>{change({off:{[m]:!e.target.checked}});render();}});
     return el("label",{className:"month"},cb," "+m.slice(5)+"/"+m.slice(0,4));
   }));
   const max = Math.max(1,...Object.values(r.cats).map(c=>c.sum));
   const order = Object.keys(r.cats).sort((a,b)=>r.cats[b].sum-r.cats[a].sum).concat(INCOME,IGNORE);
   $("cats").replaceChildren(...order.map(cat=>{
-    const list = S.tx.filter(t=>t.cat===cat && r.active.includes(t.date.slice(0,7))).sort((a,b)=>b.date.localeCompare(a.date));
+    const list = tx.filter(t=>t.cat===cat && r.active.includes(t.date.slice(0,7))).sort((a,b)=>b.date.localeCompare(a.date));
     if (!list.length) return "";
     const c = r.cats[cat];
-    const value = c ? `${eur(c.sum/r.n)} / Monat` : `${list.length} Buchungen`;
-    const sum = el("summary",{},el("span",{textContent:cat}),el("strong",{textContent:value}));
+    const value = c ? `${eur(c.sum/r.n)} / ${T().perMonth}` : `${list.length} ${T().bookings}`;
+    const sum = el("summary",{},el("span",{textContent:catName(cat)}),el("strong",{textContent:value}));
     const d = el("details",{open:open.has(cat)},sum);
-    if (c){ const bar=el("i"); bar.style.width=Math.max(0,c.sum/max*100)+"%"; d.append(el("div",{className:"bar"},bar), el("p",{className:"muted",textContent:`Zusammen ${eur(c.sum)}`})); }
+    if (c){ const bar=el("i"); bar.style.width=Math.max(0,c.sum/max*100)+"%"; d.append(el("div",{className:"bar"},bar), el("p",{className:"muted",textContent:`${T().together} ${eur(c.sum)}`})); }
     const fill = () => { if (d.dataset.filled) return; d.dataset.filled=1; list.forEach(t=>{
-      const sel = el("select",{ariaLabel:"Kategorie",onchange:e=>move(t,e.target.value)},...CATS.map(x=>el("option",{value:x,textContent:x,selected:x===t.cat})));
-      d.append(el("div",{className:"tx"},el("span",{className:"name",textContent:`${t.date.split("-").reverse().join(".")} · ${t.name||t.text||"ohne Name"}`}),el("strong",{textContent:eur(t.amount)}),el("span",{className:"muted name",textContent:t.name?t.text.slice(0,90):""}),el("span"),sel));
+      const sel = el("select",{ariaLabel:T().category,onchange:e=>move(t,e.target.value)},...CATS.map(x=>el("option",{value:x,textContent:catName(x),selected:x===t.cat})));
+      d.append(el("div",{className:"tx"},el("span",{className:"name",textContent:`${t.date.split("-").reverse().join(".")} · ${t.name||t.text||T().noName}`}),el("strong",{textContent:eur(t.amount)}),el("span",{className:"muted name",textContent:t.name?t.text.slice(0,90):""}),el("span"),sel));
     }); };
     if (d.open) fill();
     d.addEventListener("toggle",()=>{ if(d.open){open.add(cat);fill();} else open.delete(cat); });
@@ -332,18 +422,88 @@ function render(){
   }));
 }
 function move(t,cat){
-  const key = payeeKey(t), pos = t.amount>0;
-  if (key){
-    S.learned[key+(pos?"+":"-")] = cat;
-    S.tx.forEach(x=>{ if (payeeKey(x)===key && (x.amount>0)===pos) x.cat=cat; });
-  } else t.cat=cat;
-  save(); render();
+  const key = payeeKey(t);
+  if (key) change({learned:{[key+(t.amount>0?"+":"-")]:cat}});
+  else change({over:{[t.id]:cat}});
+  render();
+}
+function applyLanguage(){
+  document.documentElement.lang = lang;
+  document.title = T().title;
+  $("lang").textContent = lang==="de" ? "Español" : "Deutsch";
+  document.querySelectorAll("[data-t]").forEach(n=>n.textContent=T()[n.dataset.t]);
+  showAccount(); renderPersons(); render();
+}
+
+// ---------- Firebase ----------
+function showAccount(){
+  $("account").hidden = !useCloud;
+  $("app").hidden = useCloud && !user;
+  if (!useCloud) return;
+  $("who").textContent = user ? `${T().signedIn} ${user.email}` : T().pleaseLogin;
+  $("login").hidden = !!user; $("logout").hidden = !user;
+}
+const cloudError = e => { $("cloudError").textContent = e.code==="permission-denied" ? T().denied : `${T().cloudFail}: ${e.code||e.message}`; };
+async function startCloud(){
+  const base = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
+  const [A,Au,F] = await Promise.all(["app.js","auth.js","firestore.js"].map(f=>import(base+f)));
+  const app = A.initializeApp(window.FIREBASE_CONFIG);
+  const auth = Au.getAuth(app);
+  const db = F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
+  const home = F.doc(db,"households","home"), months = F.collection(db,"households","home","months");
+  cloud = {
+    send(patch){
+      const {tx, ...settings} = patch, byMonth = {};
+      for (const [id,t] of Object.entries(tx||{})) (byMonth[t.date.slice(0,7)] ||= {})[id]=t;
+      for (const [m,list] of Object.entries(byMonth)) F.setDoc(F.doc(months,m),{tx:list},{merge:true}).catch(cloudError);
+      if (Object.keys(settings).length) F.setDoc(home,settings,{merge:true}).catch(cloudError);
+    },
+    async clear(){
+      const batch = F.writeBatch(db);
+      (await F.getDocs(months)).forEach(d=>batch.delete(d.ref));
+      batch.delete(home);
+      await batch.commit();
+    }
+  };
+  $("login").onclick = () => { $("cloudError").textContent=""; Au.signInWithPopup(auth,new Au.GoogleAuthProvider()).catch(cloudError); };
+  $("logout").onclick = () => Au.signOut(auth);
+  let stop = [];
+  Au.onAuthStateChanged(auth, u => {
+    stop.forEach(f=>f()); stop=[];
+    user = u; S = fresh(); demoMode = false; open.clear(); $("status").replaceChildren(); $("cloudError").textContent="";
+    showAccount(); renderPersons(); render();
+    if (!u) return;
+    let asked = false;
+    stop.push(F.onSnapshot(home, snap => {
+      const {tx, ...defaults} = fresh();
+      Object.assign(S, defaults, snap.data()||{});
+      if (!$("persons").contains(document.activeElement)) renderPersons();
+      render();
+    }, cloudError));
+    stop.push(F.onSnapshot(months, {includeMetadataChanges:true}, snap => {
+      const all = {};
+      snap.forEach(d=>Object.assign(all, d.data().tx));
+      S.tx = all; render();
+      // Daten, die schon vor Firebase auf dem Gerät lagen, einmalig anbieten
+      if (!asked && !snap.metadata.fromCache){
+        asked = true;
+        const old = loadLocal();
+        if (Object.keys(old.tx).length && confirm(T().upload)){
+          change({tx:old.tx, learned:old.learned, over:old.over});
+          try { localStorage.removeItem(KEY); } catch(e) {}
+          render();
+        }
+      }
+    }, cloudError));
+  });
 }
 
 // ---------- Bedienung ----------
+$("lang").onclick = () => { lang = lang==="de"?"es":"de"; try{localStorage.setItem(LANGKEY,lang);}catch(e){} $("status").replaceChildren(); applyLanguage(); };
+function endDemo(){ if (!demoMode) return; demoMode=false; S = useCloud ? fresh() : loadLocal(); renderPersons(); render(); }
 $("files").onchange = async e => {
   $("status").replaceChildren();
-  if (demoMode){ demoMode=false; S=fresh(); try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{});}catch(x){} renderPersons(); }
+  endDemo();
   for (const f of e.target.files){
     try {
       const buf = await f.arrayBuffer();
@@ -351,25 +511,31 @@ $("files").onchange = async e => {
       let list;
       if (isPDF) list = await parsePDF(buf);
       else { const text=decode(buf); list = /^\uFEFF?\s*</.test(text) ? parseCAMT(text) : parseCSV(text); }
-      if (!list.length){ say(`${f.name}: keine Buchungen erkannt.`,true); continue; }
-      say(`${f.name}: ${addTx(list)} neue Buchungen.`);
-      if (isPDF) say("PDF bitte prüfen: Stimmen Anzahl, Beträge und Plus/Minus?",true);
-    } catch(err){ say(`${f.name}: Fehler beim Lesen (${err.message}).`,true); }
+      if (!list.length){ say(`${f.name}: ${T().none}`,true); continue; }
+      say(`${f.name}: ${T().added(addTx(list))}`);
+      if (isPDF) say(T().checkPdf,true);
+    } catch(err){ say(`${f.name}: ${T().readFail} (${err.message}).`,true); }
   }
-  e.target.value=""; save(); render();
+  e.target.value=""; render();
 };
 $("demo").onclick = () => {
   demoMode = true; S = fresh(); $("status").replaceChildren();
   const list=[];
-  for (const m of ["10","11","12"]) for (const [d,name,amount] of [["01","Vermieter Miete",-1100],["03","REWE Markt",-184.30],["07","Stadtwerke Strom",-95],["10","Kita Sonnenschein",-160],["14","ALDI Süd",-132.75],["18","Allianz Versicherung",-48.90],["22","dm Drogerie",-41.20],["01","Einzahlung Person 1",900]])
+  for (const m of ["10","11","12"]) for (const [d,name,amount] of [["01","Vermieter Miete",-1100],["03","REWE Markt",-184.30],["07","Stadtwerke Strom",-95],["10","Kita Sonnenschein",-160],["14","ALDI Süd",-132.75],["18","Allianz Versicherung",-48.90],["22","dm Drogerie",-41.20],["01","Einzahlung",900]])
     list.push({date:`2026-${m}-${d}`,name,amount,text:""});
-  addTx(list); renderPersons(); render(); say("Beispieldaten, werden nicht gespeichert.");
+  addTx(list); renderPersons(); render(); say(T().demoNote);
 };
-$("addPerson").onclick = () => { S.persons.push({name:`Person ${S.persons.length+1}`,income:""}); save(); renderPersons(); render(); };
-document.querySelectorAll("[name=mode]").forEach(r=>r.onchange=()=>{S.mode=r.value;save();renderPersons();render();});
-$("buffer").oninput = e => { S.buffer=e.target.value; save(); render(); };
-$("reset").onclick = () => { if (!confirm("Wirklich alle Daten löschen?")) return; try{localStorage.removeItem(KEY);}catch(e){} S=fresh(); demoMode=false; $("status").replaceChildren(); renderPersons(); render(); };
-renderPersons(); render();
+$("addPerson").onclick = () => { change({persons:[...S.persons,{name:"",income:""}]}); renderPersons(); render(); };
+document.querySelectorAll("[name=mode]").forEach(r=>r.onchange=()=>{change({mode:r.value});renderPersons();render();});
+$("buffer").onchange = e => { change({buffer:e.target.value}); render(); };
+$("reset").onclick = async () => {
+  if (demoMode) { endDemo(); $("status").replaceChildren(); return; }
+  if (!confirm(useCloud?T().confirmResetCloud:T().confirmReset)) return;
+  try { if (useCloud) await cloud.clear(); else localStorage.removeItem(KEY); } catch(e) { cloudError(e); return; }
+  S=fresh(); $("status").replaceChildren(); renderPersons(); render();
+};
+applyLanguage();
+if (useCloud) startCloud().catch(cloudError);
 </script>
 
 
