@@ -91,6 +91,15 @@
         <div id="transfer"></div>
       </section>
       <section>
+        <h2 data-t="baseTitle"></h2>
+        <p class="muted" data-t="baseHint"></p>
+        <div id="base"></div>
+      </section>
+      <section>
+        <h2 data-t="overview"></h2>
+        <div id="overview"></div>
+      </section>
+      <section>
         <h2 data-t="monthsTitle"></h2>
         <p class="muted" data-t="monthsHint"></p>
         <div class="row" id="months"></div>
@@ -112,28 +121,39 @@
 "use strict";
 // ---------- Kategorien: hier kannst du eigene Stichwörter ergänzen ----------
 const RULES = {
-  "Nahrung": ["mercadona","supermercado","rewe","edeka","aldi","lidl","penny","netto","kaufland","norma","alnatura","denns","bäcker","baecker","bäckerei","metzger","getränke","supermarkt","lieferando","restaurant","mcdonald","burger king","pizza"],
-  "Schule & Kinder": ["colegio","guarderia","guardería","schule","schul","kita","kindergarten","hort","mensa","nachhilfe","musikschule","klassenfahrt","elternbeitrag","spielwaren","mytoys"],
-  "Wohnen": ["alquiler","hipoteca","miete","hausgeld","wohnung","nebenkosten","grundsteuer","darlehen","baufinanz","ikea","obi","bauhaus","hornbach","toom"],
-  "Energie & Internet": ["strom","gas","stadtwerke","vattenfall","e.on","eon energie","enbw","wasser","telekom","vodafone","o2","telefonica","1&1","rundfunk","beitragsservice","internet"],
-  "Mobilität": ["tankstelle","aral","shell","esso","jet tank","totalenergies","db vertrieb","deutsche bahn","mvv","mvg","bvg","kfz","werkstatt","parken","deutschlandticket"],
-  "Versicherung": ["seguro","versicherung","allianz","huk","axa","ergo","debeka","generali","devk"],
+  "Bizum (privat)": ["bizum"],
+  "Flüge & Fähren": ["vueling","bintercanarias","trasmapi","ryanair","iberia","easyjet","eurowings","lufthansa","air europa","balearia","baleària"],
+  "Hotel & Unterkunft": ["booking","hotel","hotels","aptos","apart.","casa casti","airbnb"],
+  "Abos & Digitales": ["netflix","spotify","disney","google"],
+  "Kredit": ["prestamo","préstamo","darlehen","kreditrate","baufinanz"],
+  "Sparen": ["ahorro","s/ord.traspaso","sparplan","tagesgeld","depot","bauspar"],
+  "Wohnen": ["werkhaus","bauhaus","transferencia casa","comunidad","tejado","manteniments","alquiler","hipoteca","miete","hausgeld","wohnung","nebenkostenabrechnung"],
+  "Energie & Internet": ["iberdrola","octopus","aigues","endesa","movistar","strom","gas","stadtwerke","vattenfall","e.on","eon energie","enbw","wasser","telekom","vodafone","o2","telefonica","1&1","rundfunk","beitragsservice","internet"],
+  "Steuern & Gebühren": ["ajuntament","ayuntamiento","impuesto","grundsteuer","finanzamt"],
+  "Schule & Kinder": ["osventos","educacio","ludic","ceip","afa","cei","tpvescola","arabi","colegio","guarderia","guardería","kids world","juguettos","llibreria","schule","schul","kita","kindergarten","hort","mensa","nachhilfe","musikschule","klassenfahrt","elternbeitrag","spielwaren","mytoys"],
+  "Restaurant & Lieferdienst": ["just eat","lieferando","restaurant","rest bar","bar","mcdonald","burger king","montaditos","udon","cafeteria","gelato","ciao belli","pizza"],
+  "Nahrung": ["mercadona","lidl","aldi","carrefour","alcampo","gadis","super","supermercado","forn","panord","hiper centro","rewe","edeka","penny","netto","kaufland","norma","alnatura","denns","bäcker","baecker","bäckerei","metzger","getränke","supermarkt"],
+  "Freizeit & Urlaub": ["oasis park","fantasy park","atracciones","serveis sportius","groupon","kino","verein","fitness","sport","zoo","schwimmbad"],
+  "Mobilität": ["plenergy","petroprix","neumatics","itv","parking","estacion","tankstelle","aral","shell","esso","jet tank","totalenergies","db vertrieb","deutsche bahn","mvv","mvg","bvg","kfz","werkstatt","parken","deutschlandticket"],
+  "Versicherung": ["seguro","seguros","versicherung","allianz","huk","axa","ergo","debeka","generali","devk"],
   "Gesundheit": ["farmacia","apotheke","arzt","zahnarzt","praxis","klinik","optik","fielmann"],
-  "Kleidung & Drogerie": ["dm drogerie","dm-drogerie","rossmann","müller","h&m","c&a","zalando","deichmann","primark","kik"],
-  "Freizeit & Urlaub": ["netflix","spotify","disney","kino","verein","fitness","sport","hotel","booking","airbnb","zoo","schwimmbad"],
-  "Bargeld": ["bargeld","geldautomat","auszahlung","atm"],
-  "Sparen": ["sparplan","tagesgeld","depot","bauspar"]
+  "Kleidung & Drogerie": ["primark","mango","kiabi","merkal","decathlon","pampling","mueller","dm drogerie","dm-drogerie","rossmann","müller","h&m","c&a","zalando","deichmann","kik"],
+  "Haushalt & Einrichtung": ["leroy merlin","lm palma","ikea","hiper bazar","hiper china","plantes","obi","hornbach","toom"],
+  "Online-Shopping": ["amazon"],
+  "Bargeld": ["bargeld","geldautomat","auszahlung","atm","cajero automatico"]
 };
+const BASE = ["Nahrung","Schule & Kinder","Energie & Internet","Kredit","Wohnen"];
 const INCOME = "Einzahlung", IGNORE = "Nicht mitzählen", OTHER = "Sonstiges";
 const CATS = [...Object.keys(RULES), OTHER, INCOME, IGNORE];
 
 // ---------- Texte ----------
-const CAT_ES = {"Nahrung":"Alimentación","Schule & Kinder":"Colegio y niños","Wohnen":"Vivienda","Energie & Internet":"Energía e internet","Mobilität":"Transporte","Versicherung":"Seguros","Gesundheit":"Salud","Kleidung & Drogerie":"Ropa y droguería","Freizeit & Urlaub":"Ocio y vacaciones","Bargeld":"Efectivo","Sparen":"Ahorro","Sonstiges":"Otros","Einzahlung":"Ingresos","Nicht mitzählen":"No contar"};
+const CAT_DE = {"Energie & Internet":"Nebenkosten (Strom, Wasser)"};
+const CAT_ES = {"Bizum (privat)":"Bizum (particulares)","Flüge & Fähren":"Vuelos y barcos","Hotel & Unterkunft":"Hotel y alojamiento","Abos & Digitales":"Suscripciones y digital","Kredit":"Préstamos","Restaurant & Lieferdienst":"Restaurantes y comida a domicilio","Haushalt & Einrichtung":"Hogar y bricolaje","Online-Shopping":"Compras online","Steuern & Gebühren":"Impuestos y tasas","Nahrung":"Alimentación","Schule & Kinder":"Colegio y niños","Wohnen":"Vivienda","Energie & Internet":"Suministros (luz, agua)","Mobilität":"Transporte","Versicherung":"Seguros","Gesundheit":"Salud","Kleidung & Drogerie":"Ropa y droguería","Freizeit & Urlaub":"Ocio y vacaciones","Bargeld":"Efectivo","Sparen":"Ahorro","Sonstiges":"Otros","Einzahlung":"Ingresos","Nicht mitzählen":"No contar"};
 const TEXT = {
  de:{title:"Finanzen",load:"1. Kontoauszüge laden",choose:"Dateien auswählen",demo:"Beispiel ansehen",
   loadHint:"Am besten CSV oder CAMT (XML) aus dem Online-Banking. PDF geht auch, ist aber weniger zuverlässig. Ideal sind 12 Monate, damit Jahresbeiträge mitzählen.",
   who:"2. Wer zahlt ein?",addPerson:"+ Person",person:"Person",name:"Name",net:"Netto €",remove:"Entfernen",equal:"Zu gleichen Teilen",income:"Fair nach Netto-Einkommen",buffer:"Puffer für Unerwartetes (%)",
-  transfer:"Monatlich überweisen",needMonth:"Bitte mindestens einen Monat auswählen.",
+  transfer:"Monatlich überweisen",overview:"Analyse pro Monat",baseTitle:"Eure Basis",baseHint:"Nur Essen, Schule, Nebenkosten, Kredit und Wohnen, im Monatsdurchschnitt.",baseSum:"Basis pro Monat",perPerson:"ohne Puffer",withBuffer:"mit Puffer",inc:"Einnahmen",exp:"Ausgaben",diff:"Differenz",verified:"PDF geprüft: alle Beträge passen zum Kontostand.",needMonth:"Bitte mindestens einen Monat auswählen.",
   summary:(avg,n,buf,need)=>`Ausgaben im Schnitt ${avg} pro Monat (${n} ${n===1?"Monat":"Monate"}), mit ${buf} % Puffer ${need}. Auf 5 € aufgerundet.`,
   needIncome:"Trage bei allen das Netto-Einkommen ein. Bis dahin wird gleich geteilt.",few:"Weniger als 12 Monate: Jahresbeiträge (z. B. Versicherungen) können fehlen oder zu stark zählen.",
   monthsTitle:"Welche Monate zählen?",monthsHint:"Angebrochene Monate am besten abwählen, sie verfälschen den Durchschnitt.",
@@ -151,7 +171,7 @@ const TEXT = {
  es:{title:"Finanzas",load:"1. Cargar extractos",choose:"Elegir archivos",demo:"Ver ejemplo",
   loadHint:"Lo mejor es CSV o CAMT (XML) de la banca online. El PDF también sirve, pero es menos fiable. Lo ideal son 12 meses para incluir los pagos anuales.",
   who:"2. ¿Quién aporta?",addPerson:"+ Persona",person:"Persona",name:"Nombre",net:"Neto €",remove:"Quitar",equal:"A partes iguales",income:"Proporcional al sueldo neto",buffer:"Margen para imprevistos (%)",
-  transfer:"Transferir cada mes",needMonth:"Elige al menos un mes.",
+  transfer:"Transferir cada mes",overview:"Análisis por mes",baseTitle:"Vuestra base",baseHint:"Solo comida, colegio, suministros, préstamos y vivienda, en media mensual.",baseSum:"Base al mes",perPerson:"sin margen",withBuffer:"con margen",inc:"Ingresos",exp:"Gastos",diff:"Diferencia",verified:"PDF comprobado: todos los importes cuadran con el saldo.",needMonth:"Elige al menos un mes.",
   summary:(avg,n,buf,need)=>`Gasto medio de ${avg} al mes (${n} ${n===1?"mes":"meses"}), con un margen del ${buf} % son ${need}. Redondeado hacia arriba a 5 €.`,
   needIncome:"Introduce el sueldo neto de todos. Mientras tanto se reparte a partes iguales.",few:"Menos de 12 meses: los pagos anuales (p. ej. seguros) pueden faltar o pesar demasiado.",
   monthsTitle:"¿Qué meses cuentan?",monthsHint:"Mejor desmarca los meses incompletos, porque distorsionan la media.",
@@ -171,7 +191,7 @@ const LANGKEY = "haushaltskasse-sprache";
 let lang = (navigator.language||"").startsWith("es") ? "es" : "de";
 try { lang = localStorage.getItem(LANGKEY) === "es" ? "es" : localStorage.getItem(LANGKEY) === "de" ? "de" : lang; } catch(e) {}
 const T = () => TEXT[lang];
-const catName = c => lang==="es" ? CAT_ES[c] : c;
+const catName = c => lang==="es" ? CAT_ES[c] : (CAT_DE[c] || c);
 const locale = () => lang==="es" ? "es-ES" : "de-DE";
 
 // ---------- Speicher ----------
@@ -300,6 +320,27 @@ function parsePDFLines(lines){
   }
   return out;
 }
+// Auszüge mit den Spalten "Betrag" und "Kontostand": jede Buchung ist ein Block
+// aus mehreren Zeilen (leere Zeile = neuer Block)
+function parseBalancePDF(lines){
+  if (!lines.some(l=>/importe\s+saldo/i.test(l))) return null;
+  const main = /^(\d{2}\/\d{2}\/\d{4})\s+\d{2}-\d{2}\s*(.*?)\s*(-?\d{1,3}(?:\.\d{3})*,\d{2})\s+(-?\d{1,3}(?:\.\d{3})*,\d{2})$/;
+  const blocks=[[]];
+  for (const l of lines) if (l) blocks[blocks.length-1].push(l); else blocks.push([]);
+  const out=[]; let balance=null, errors=0;
+  for (const b of blocks){
+    const i = b.findIndex(l=>main.test(l)); if (i<0) continue;
+    const m = b[i].match(main), amount=parseAmount(m[3]), saldo=parseAmount(m[4]);
+    if (balance!==null && Math.abs(balance+amount-saldo)>0.005) errors++;
+    balance = saldo;
+    const text = [...b.slice(0,i), m[2], ...b.slice(i+1)].filter(Boolean).join(" ");
+    // Name ohne Kartennummer, Händlercode und Auftragsnummer
+    const name = text.replace(/^(DEVOL\.)?OP\.TARJ\.COMPRA COMERCIO/,"$1").replace(/\d{6}\*+\d{4}|(SEPA|iSCT)\s*\d+|PTMO\.:\d+|\b\d{6,}\b|:/g,"").replace(/\s+/g," ").trim();
+    out.push({date:parseDate(m[1].replace(/\//g,".")), amount, name:name.slice(0,100), text});
+  }
+  out.errors = errors;
+  return out;
+}
 const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
 async function parsePDF(buf){
   if (!window.pdfjsLib) await new Promise((ok,no)=>document.head.append(el("script",{src:PDFJS+"pdf.min.js",onload:ok,onerror:()=>no(new Error("PDF-Leser nicht ladbar (Internet?)"))})));
@@ -316,9 +357,14 @@ async function parsePDF(buf){
       r.items.push(i);
     }
     rows.sort((a,b)=>b.y-a.y);
-    for (const r of rows) lines.push(r.items.sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str.trim()).join(" "));
+    let last = null;
+    for (const r of rows){
+      if (last===null || last-r.y>11) lines.push("");
+      last = r.y;
+      lines.push(r.items.sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str.trim()).join(" "));
+    }
   }
-  return parsePDFLines(lines);
+  return parseBalancePDF(lines) || parsePDFLines(lines.filter(Boolean));
 }
 function decode(buf){
   try { return new TextDecoder("utf-8",{fatal:true}).decode(buf); }
@@ -331,7 +377,7 @@ function catOf(t,id){
   const k = payeeKey(t)+(t.amount>0?"+":"-");
   if (S.over[id]) return S.over[id];
   if (S.learned[k]) return S.learned[k];
-  if (t.amount>0) return INCOME;
+  if (t.amount>0 && !/devol|erstattung/i.test(t.text+" "+t.name)) return INCOME;
   const hay = (t.name+" "+t.text).toLowerCase();
   for (const [cat,words] of Object.entries(RULES))
     for (const w of words){
@@ -387,6 +433,34 @@ function calc(tx){
 
 // ---------- Anzeigen ----------
 const personName = (p,i) => p.name || `${T().person} ${i+1}`;
+const openMonths = new Set();
+function renderOverview(tx){
+  const months = [...new Set(tx.map(t=>t.date.slice(0,7)))].sort().reverse();
+  $("overview").replaceChildren(...months.map(m=>{
+    let income=0, spent=0; const cats={};
+    for (const t of tx){
+      if (!t.date.startsWith(m) || t.cat===IGNORE) continue;
+      if (t.cat===INCOME) income+=t.amount; else { cats[t.cat]=(cats[t.cat]||0)-t.amount; spent-=t.amount; }
+    }
+    const label = new Date(m+"-15").toLocaleDateString(locale(),{month:"long",year:"numeric"});
+    const d = el("details",{open:openMonths.has(m)},el("summary",{},el("span",{textContent:label}),el("strong",{textContent:eur(spent)})));
+    d.append(el("p",{className:"muted",textContent:`${T().inc} ${eur(income)} · ${T().exp} ${eur(spent)} · ${T().diff} ${eur(income-spent)}`}));
+    const max = Math.max(1,...Object.values(cats));
+    for (const [cat,sum] of Object.entries(cats).sort((a,b)=>b[1]-a[1])){
+      const bar=el("i"); bar.style.width=Math.max(0,sum/max*100)+"%";
+      d.append(el("div",{className:"row",style:"justify-content:space-between;margin-bottom:0"},el("span",{textContent:catName(cat)}),el("span",{textContent:eur(sum)})), el("div",{className:"bar"},bar));
+    }
+    d.addEventListener("toggle",()=>d.open?openMonths.add(m):openMonths.delete(m));
+    return d;
+  }));
+}
+function renderBase(r){
+  const line = (a,b,cls) => el("div",{className:cls||"row",style:"display:flex;justify-content:space-between;gap:10px"},el("span",{textContent:a}),el("strong",{textContent:b}));
+  const avg = c => (r.cats[c]?.sum||0)/r.n;
+  const sum = BASE.reduce((a,c)=>a+avg(c),0), buf = 1+(Number(S.buffer)||0)/100;
+  $("base").replaceChildren(...BASE.map(c=>line(catName(c),eur(avg(c)))), line(T().baseSum,eur(sum),"pay"),
+    ...S.persons.map((p,i)=>line(personName(p,i),`${eur(roundUp5(sum*r.shares[i]))} ${T().perPerson} · ${eur(roundUp5(sum*buf*r.shares[i]))} ${T().withBuffer}`,"pay")));
+}
 function renderPersons(){
   $("persons").replaceChildren(...S.persons.map((p,i)=>{
     const set = (field,value) => { const persons=S.persons.map(x=>({...x})); persons[i][field]=value; change({persons}); render(); };
@@ -407,6 +481,8 @@ function render(){
   $("where").textContent = shared ? T().cloud : T().local;
   if (!tx.length) return;
   const r = calc(tx);
+  renderOverview(tx);
+  renderBase(r);
   const box = $("transfer"); box.replaceChildren();
   if (!r.active.length) box.append(el("p",{className:"warn",textContent:T().needMonth}));
   else {
@@ -577,7 +653,7 @@ $("files").onchange = async e => {
       else { const text=decode(buf); list = /^\uFEFF?\s*</.test(text) ? parseCAMT(text) : parseCSV(text); }
       if (!list.length){ say(`${f.name}: ${T().none}`,true); continue; }
       say(`${f.name}: ${T().added(addTx(list))}`);
-      if (isPDF) say(T().checkPdf,true);
+      if (isPDF) say(list.errors===0 ? T().verified : T().checkPdf, list.errors!==0);
     } catch(err){ say(`${f.name}: ${T().readFail} (${err.message}).`,true); }
   }
   e.target.value=""; render();
