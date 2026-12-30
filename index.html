@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Sicherheit: die Seite darf keine Daten an fremde Server schicken -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.gstatic.com https://apis.google.com; worker-src blob: https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com https://www.gstatic.com https://*.googleapis.com; frame-src https://*.firebaseapp.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; worker-src blob: https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com https://*.firebaseio.com https://*.firebasedatabase.app; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#14665a">
 <title>Finanzen</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -47,11 +47,22 @@
     <button class="second" id="lang"></button>
   </header>
 
-  <section id="account" hidden="">
-    <p id="who" class="muted"></p>
-    <button id="login" data-t="login" hidden=""></button>
-    <button class="second" id="logout" data-t="logout" hidden=""></button>
-    <p id="cloudError" class="warn" role="alert"></p>
+  <section>
+    <details id="syncBox">
+      <summary><span data-t="shared"></span> <span id="syncState" role="status"></span></summary>
+      <div id="syncOff">
+        <p data-t="dbLabel"></p>
+        <input type="url" id="dbUrl" style="width:100%" placeholder="https://….firebasedatabase.app">
+        <div class="row"><button id="syncCreate" data-t="create"></button></div>
+        <p data-t="orJoin"></p>
+        <input type="text" id="invite" style="width:100%" data-ph="inviteLink">
+        <div class="row"><button class="second" id="syncJoin" data-t="join"></button></div>
+      </div>
+      <div id="syncOn" hidden="">
+        <p class="warn" data-t="linkWarn"></p>
+        <div class="row"><button id="syncShare" data-t="share"></button><button class="second" id="syncStop" data-t="stop"></button></div>
+      </div>
+    </details>
   </section>
 
   <div id="app">
@@ -97,7 +108,6 @@
   </div>
 </main>
 
-<script src="firebase-config.js"></script>
 <script>
 "use strict";
 // ---------- Kategorien: hier kannst du eigene Stichwörter ergänzen ----------
@@ -130,10 +140,12 @@ const TEXT = {
   catsTitle:"Ausgaben nach Kategorie",catsHint:"Antippen zum Aufklappen. Falsch einsortiert? Kategorie ändern, die App merkt sich das für diesen Empfänger.",
   perMonth:"Monat",bookings:"Buchungen",together:"Zusammen",category:"Kategorie",noName:"ohne Name",
   reset:"Alle Daten löschen",confirmReset:"Wirklich alle Daten löschen?",confirmResetCloud:"Wirklich alle Daten löschen? Das gilt für euch beide!",
-  local:"Die Daten sind nur in diesem Browser auf diesem Gerät gespeichert.",cloud:"Die Daten liegen in eurem Firebase-Projekt und sind für euch beide gleich.",
-  login:"Mit Google anmelden",logout:"Abmelden",signedIn:"Angemeldet als",pleaseLogin:"Bitte melde dich an, um eure gemeinsamen Daten zu sehen.",
-  upload:"Auf diesem Gerät liegen schon Daten. In die gemeinsamen Finanzen übernehmen?",
-  denied:"Kein Zugriff. Steht deine E-Mail in den Firestore-Regeln?",cloudFail:"Firebase-Fehler",
+  local:"Die Daten sind nur in diesem Browser auf diesem Gerät gespeichert.",cloud:"Die Daten liegen in eurer Firebase-Datenbank und sind für euch beide gleich.",
+  shared:"👫 Gemeinsam nutzen",dbLabel:"Adresse deiner Firebase Realtime Database:",create:"Gemeinsame Finanzen starten",orJoin:"Oder den Einladungslink einfügen:",inviteLink:"Einladungslink",join:"Beitreten",share:"Einladungslink teilen",stop:"Dieses Handy trennen",
+  linkWarn:"Wer diesen Link hat, kann eure Daten lesen, ändern und löschen. Schick ihn nur euch beiden.",
+  connected:"✓ verbunden",notSynced:"⚠️ nicht abgeglichen",badUrl:"Bitte die Datenbank-Adresse aus Firebase einfügen.",badLink:"Der Einladungslink ist ungültig.",
+  confirmJoin:"Gemeinsamen Finanzen beitreten? Die Daten auf diesem Gerät werden dadurch ersetzt.",created:"Geschafft. Teile jetzt den Einladungslink.",joined:"Verbunden.",
+  createFail:"Verbindung fehlgeschlagen. Prüfe Adresse und Regeln in Firebase.",joinFail:"Beitreten fehlgeschlagen. Prüfe die Internetverbindung.",copied:"Link kopiert.",copyLink:"Link kopieren:",confirmStop:"Dieses Handy trennen?",
   added:n=>`${n} neue Buchungen.`,none:"keine Buchungen erkannt.",checkPdf:"PDF bitte prüfen: Stimmen Anzahl, Beträge und Plus/Minus?",readFail:"Fehler beim Lesen",
   noSave:"Speichern nicht möglich, die Daten sind nach dem Schließen weg.",demoNote:"Beispieldaten, werden nicht gespeichert."},
  es:{title:"Finanzas",load:"1. Cargar extractos",choose:"Elegir archivos",demo:"Ver ejemplo",
@@ -147,9 +159,11 @@ const TEXT = {
   perMonth:"mes",bookings:"movimientos",together:"Total",category:"Categoría",noName:"sin nombre",
   reset:"Borrar todos los datos",confirmReset:"¿Seguro que quieres borrar todos los datos?",confirmResetCloud:"¿Seguro que quieres borrar todos los datos? ¡Se borran para los dos!",
   local:"Los datos solo se guardan en este navegador y en este dispositivo.",cloud:"Los datos están en vuestro proyecto de Firebase y los dos veis lo mismo.",
-  login:"Entrar con Google",logout:"Cerrar sesión",signedIn:"Sesión iniciada como",pleaseLogin:"Inicia sesión para ver vuestros datos comunes.",
-  upload:"En este dispositivo ya hay datos. ¿Pasarlos a las finanzas comunes?",
-  denied:"Sin acceso. ¿Está tu correo en las reglas de Firestore?",cloudFail:"Error de Firebase",
+  shared:"👫 Usar en común",dbLabel:"Dirección de tu Firebase Realtime Database:",create:"Crear finanzas compartidas",orJoin:"O pega el enlace de invitación:",inviteLink:"Enlace de invitación",join:"Unirse",share:"Compartir enlace de invitación",stop:"Desconectar este móvil",
+  linkWarn:"Quien tenga este enlace puede leer, cambiar y borrar vuestros datos. Envíalo solo entre vosotros dos.",
+  connected:"✓ conectado",notSynced:"⚠️ sin sincronizar",badUrl:"Pega la dirección de la base de datos de Firebase.",badLink:"El enlace de invitación no es válido.",
+  confirmJoin:"¿Unirse a las finanzas compartidas? Se sustituirán los datos de este dispositivo.",created:"Listo. Ahora comparte el enlace de invitación.",joined:"Conectado.",
+  createFail:"Error de conexión. Revisa la dirección y las reglas en Firebase.",joinFail:"No se ha podido unir. Comprueba la conexión.",copied:"Enlace copiado.",copyLink:"Copiar enlace:",confirmStop:"¿Desconectar este móvil?",
   added:n=>`${n} movimientos nuevos.`,none:"no se han reconocido movimientos.",checkPdf:"Revisa el PDF: ¿son correctos el número, los importes y los signos?",readFail:"Error al leer",
   noSave:"No se puede guardar; los datos se perderán al cerrar.",demoNote:"Datos de ejemplo, no se guardan."}
 };
@@ -164,8 +178,10 @@ const locale = () => lang==="es" ? "es-ES" : "de-DE";
 const KEY = "haushaltskasse-v2";
 const fresh = () => ({tx:{}, persons:[{name:"",income:""},{name:"",income:""}], mode:"equal", buffer:10, learned:{}, off:{}, over:{}});
 const loadLocal = () => { try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) { return fresh(); } };
-const useCloud = !!window.FIREBASE_CONFIG;
-let S = useCloud ? fresh() : loadLocal(), demoMode = false, cloud = null, user = null;
+const SYNCKEY = "finanzen-sync";
+let shared = null;
+try { shared = JSON.parse(localStorage.getItem(SYNCKEY)); } catch(e) {}
+let S = loadLocal(), demoMode = false;
 
 const $ = id => document.getElementById(id);
 const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); Object.assign(n, attrs); n.append(...kids); return n; };
@@ -175,12 +191,13 @@ function merge(into, patch){
   for (const [k,v] of Object.entries(patch))
     if (v && typeof v==="object" && !Array.isArray(v)) merge(into[k] || (into[k]={}), v); else into[k]=v;
 }
-// Jede Änderung läuft hier durch: anzeigen, dann lokal oder in Firebase speichern
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { say(T().noSave, true); } };
+// Jede Änderung läuft hier durch: anzeigen, lokal speichern, dann abgleichen
 function change(patch){
   merge(S, patch);
   if (demoMode) return;
-  if (useCloud) { if (user) cloud.send(patch); return; }
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { say(T().noSave, true); }
+  store();
+  if (shared) { Object.assign(shared.pending, paths(patch)); remember(); setTimeout(sync, 300); }
 }
 
 // ---------- Einlesen ----------
@@ -386,8 +403,8 @@ const open = new Set();
 function render(){
   const tx = allTx();
   $("results").hidden = !tx.length;
-  $("demo").hidden = !demoMode && (!!user || tx.length>0);
-  $("where").textContent = useCloud ? T().cloud : T().local;
+  $("demo").hidden = !demoMode && (!!shared || tx.length>0);
+  $("where").textContent = shared ? T().cloud : T().local;
   if (!tx.length) return;
   const r = calc(tx);
   const box = $("transfer"); box.replaceChildren();
@@ -432,75 +449,122 @@ function applyLanguage(){
   document.title = T().title;
   $("lang").textContent = lang==="de" ? "Español" : "Deutsch";
   document.querySelectorAll("[data-t]").forEach(n=>n.textContent=T()[n.dataset.t]);
-  showAccount(); renderPersons(); render();
+  document.querySelectorAll("[data-ph]").forEach(n=>n.placeholder=T()[n.dataset.ph]);
+  showSync(); renderPersons(); render();
 }
 
-// ---------- Firebase ----------
-function showAccount(){
-  $("account").hidden = !useCloud;
-  $("app").hidden = useCloud && !user;
-  if (!useCloud) return;
-  $("who").textContent = user ? `${T().signedIn} ${user.email}` : T().pleaseLogin;
-  $("login").hidden = !!user; $("logout").hidden = !user;
+// ---------- Gemeinsam nutzen (Firebase Realtime Database) ----------
+let stream = null, busy = false, again = false, state = "";
+const remember = () => { try { localStorage.setItem(SYNCKEY, JSON.stringify(shared)); } catch(e) {} };
+// In Firebase-Schlüsseln sind . # $ [ ] / verboten
+const enc = k => encodeURIComponent(k).replace(/\./g,"%2E");
+const MAPS = ["tx","learned","off","over"];
+function paths(patch){
+  const out={};
+  for (const [k,v] of Object.entries(patch))
+    if (MAPS.includes(k)) for (const [id,val] of Object.entries(v)) out[`${k}/${k==="learned"?enc(id):id}`]=val;
+    else out[k]=v;
+  return out;
 }
-const cloudError = e => { $("cloudError").textContent = e.code==="permission-denied" ? T().denied : `${T().cloudFail}: ${e.code||e.message}`; };
-async function startCloud(){
-  const base = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
-  const [A,Au,F] = await Promise.all(["app.js","auth.js","firestore.js"].map(f=>import(base+f)));
-  const app = A.initializeApp(window.FIREBASE_CONFIG);
-  const auth = Au.getAuth(app);
-  const db = F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
-  const home = F.doc(db,"households","home"), months = F.collection(db,"households","home","months");
-  cloud = {
-    send(patch){
-      const {tx, ...settings} = patch, byMonth = {};
-      for (const [id,t] of Object.entries(tx||{})) (byMonth[t.date.slice(0,7)] ||= {})[id]=t;
-      for (const [m,list] of Object.entries(byMonth)) F.setDoc(F.doc(months,m),{tx:list},{merge:true}).catch(cloudError);
-      if (Object.keys(settings).length) F.setDoc(home,settings,{merge:true}).catch(cloudError);
-    },
-    async clear(){
-      const batch = F.writeBatch(db);
-      (await F.getDocs(months)).forEach(d=>batch.delete(d.ref));
-      batch.delete(home);
-      await batch.commit();
-    }
-  };
-  $("login").onclick = () => { $("cloudError").textContent=""; Au.signInWithPopup(auth,new Au.GoogleAuthProvider()).catch(cloudError); };
-  $("logout").onclick = () => Au.signOut(auth);
-  let stop = [];
-  Au.onAuthStateChanged(auth, u => {
-    stop.forEach(f=>f()); stop=[];
-    user = u; S = fresh(); demoMode = false; open.clear(); $("status").replaceChildren(); $("cloudError").textContent="";
-    showAccount(); renderPersons(); render();
-    if (!u) return;
-    let asked = false;
-    stop.push(F.onSnapshot(home, snap => {
-      const {tx, ...defaults} = fresh();
-      Object.assign(S, defaults, snap.data()||{});
+// Stand der Datenbank plus eigene, noch nicht gesendete Änderungen
+function fromRemote(data, pending){
+  const d = JSON.parse(JSON.stringify(data));
+  for (const [path,val] of Object.entries(pending)){
+    const [a,b] = path.split("/");
+    if (b === undefined) d[a]=val; else (d[a] ||= {})[b]=val;
+  }
+  const next = fresh();
+  for (const k of Object.keys(next)) if (d[k] !== undefined) next[k]=d[k];
+  next.learned = Object.fromEntries(Object.entries(next.learned).map(([k,v])=>[decodeURIComponent(k),v]));
+  return next;
+}
+const full = () => ({v:1, ...S, learned:Object.fromEntries(Object.entries(S.learned).map(([k,v])=>[enc(k),v]))});
+const stable = o => JSON.stringify(o, (k,v) => v && typeof v==="object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
+async function request(link, method, body){
+  const res = await fetch(`${link.url}/haushalte/${link.code}.json`, {method, cache:"no-store", body: body && JSON.stringify(body)});
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+function setState(key){ state=key; $("syncState").textContent = key ? T()[key] : ""; }
+function showSync(){ $("syncOff").hidden = !!shared; $("syncOn").hidden = !shared; setState(state); }
+async function sync(){
+  if (!shared) return;
+  if (busy) { again = true; return; }
+  busy = true;
+  const link = shared;
+  try {
+    const sent = {...link.pending};
+    if (Object.keys(sent).length) await request(link,"PATCH",sent);
+    if (shared !== link) return;
+    for (const [k,v] of Object.entries(sent)) if (stable(link.pending[k])===stable(v)) delete link.pending[k];
+    remember();
+    const data = await request(link,"GET");
+    if (shared !== link) return;
+    if (!data) throw new Error("leer");
+    const next = fromRemote(data, link.pending);
+    if (!demoMode && stable(next) !== stable(S)){
+      S = next; store();
       if (!$("persons").contains(document.activeElement)) renderPersons();
       render();
-    }, cloudError));
-    stop.push(F.onSnapshot(months, {includeMetadataChanges:true}, snap => {
-      const all = {};
-      snap.forEach(d=>Object.assign(all, d.data().tx));
-      S.tx = all; render();
-      // Daten, die schon vor Firebase auf dem Gerät lagen, einmalig anbieten
-      if (!asked && !snap.metadata.fromCache){
-        asked = true;
-        const old = loadLocal();
-        if (Object.keys(old.tx).length && confirm(T().upload)){
-          change({tx:old.tx, learned:old.learned, over:old.over});
-          try { localStorage.removeItem(KEY); } catch(e) {}
-          render();
-        }
-      }
-    }, cloudError));
-  });
+    }
+    setState("connected");
+  } catch(e) { setState("notSynced"); }
+  finally { busy = false; if (again) { again = false; sync(); } }
 }
+function listen(){
+  if (stream) stream.close();
+  stream = null;
+  showSync();
+  if (!shared) return setState("");
+  stream = new EventSource(`${shared.url}/haushalte/${shared.code}.json`);
+  stream.addEventListener("put", sync);
+  stream.addEventListener("patch", sync);
+  sync();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+addEventListener("online", sync);
+
+const validUrl = url => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(url);
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b=>"abcdefghijklmnopqrstuvwxyz234567"[b%32]).join("");
+$("syncCreate").onclick = async () => {
+  const url = $("dbUrl").value.trim().replace(/\/+$/,"");
+  if (!validUrl(url)) return alert(T().badUrl);
+  endDemo();
+  const link = {url, code:newCode(), pending:{}};
+  try { await request(link,"PUT",full()); } catch(e) { return alert(T().createFail); }
+  shared = link; remember(); listen(); render(); alert(T().created);
+};
+async function join(text){
+  let url, code;
+  try { [url,code] = atob(decodeURIComponent(text.split("#join=")[1].trim())).split("|"); } catch(e) {}
+  if (!url || !validUrl(url) || !/^[a-z0-9]{20,}$/.test(code||"")) return alert(T().badLink);
+  if (!confirm(T().confirmJoin)) return;
+  const link = {url, code, pending:{}};
+  try {
+    const data = await request(link,"GET");
+    if (!data) throw new Error("leer");
+    demoMode = false; shared = link; remember();
+    S = fromRemote(data, {}); store(); $("status").replaceChildren();
+    renderPersons(); render(); listen(); alert(T().joined);
+  } catch(e) { alert(T().joinFail); }
+}
+$("syncJoin").onclick = () => join($("invite").value);
+$("syncShare").onclick = async () => {
+  const link = location.origin + location.pathname + "#join=" + btoa(shared.url+"|"+shared.code);
+  try {
+    if (navigator.share) await navigator.share({text:link});
+    else { await navigator.clipboard.writeText(link); alert(T().copied); }
+  } catch(e) { if (e.name!=="AbortError") prompt(T().copyLink, link); }
+};
+$("syncStop").onclick = () => {
+  if (!confirm(T().confirmStop)) return;
+  shared = null; try { localStorage.removeItem(SYNCKEY); } catch(e) {}
+  listen(); render();
+};
 
 // ---------- Bedienung ----------
 $("lang").onclick = () => { lang = lang==="de"?"es":"de"; try{localStorage.setItem(LANGKEY,lang);}catch(e){} $("status").replaceChildren(); applyLanguage(); };
-function endDemo(){ if (!demoMode) return; demoMode=false; S = useCloud ? fresh() : loadLocal(); renderPersons(); render(); }
+function endDemo(){ if (!demoMode) return; demoMode=false; S = loadLocal(); renderPersons(); render(); }
 $("files").onchange = async e => {
   $("status").replaceChildren();
   endDemo();
@@ -530,12 +594,23 @@ document.querySelectorAll("[name=mode]").forEach(r=>r.onchange=()=>{change({mode
 $("buffer").onchange = e => { change({buffer:e.target.value}); render(); };
 $("reset").onclick = async () => {
   if (demoMode) { endDemo(); $("status").replaceChildren(); return; }
-  if (!confirm(useCloud?T().confirmResetCloud:T().confirmReset)) return;
-  try { if (useCloud) await cloud.clear(); else localStorage.removeItem(KEY); } catch(e) { cloudError(e); return; }
-  S=fresh(); $("status").replaceChildren(); renderPersons(); render();
+  if (!confirm(shared?T().confirmResetCloud:T().confirmReset)) return;
+  if (shared){
+    shared.pending = {}; remember();
+    try { await request(shared,"PUT",{v:1}); } catch(e) { alert(T().createFail); return; }
+  }
+  S=fresh(); store(); $("status").replaceChildren(); renderPersons(); render();
 };
 applyLanguage();
-if (useCloud) startCloud().catch(cloudError);
+listen();
+function checkInvite(){
+  if (!location.hash.startsWith("#join=")) return;
+  const link = location.href;
+  history.replaceState(null, "", location.pathname);
+  join(link);
+}
+addEventListener("hashchange", checkInvite);
+checkInvite();
 </script>
 
 
