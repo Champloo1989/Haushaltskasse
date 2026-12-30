@@ -87,13 +87,17 @@
 
     <div id="results" hidden="">
       <section>
-        <h2 data-t="transfer"></h2>
-        <div id="transfer"></div>
+        <h2 data-t="nowTitle"></h2>
+        <div id="now"></div>
       </section>
       <section>
         <h2 data-t="baseTitle"></h2>
-        <p class="muted" data-t="baseHint"></p>
+        <div class="row"><label for="filter" data-t="month"></label><select id="filter"></select></div>
         <div id="base"></div>
+      </section>
+      <section>
+        <h2 data-t="transfer"></h2>
+        <div id="transfer"></div>
       </section>
       <section>
         <h2 data-t="overview"></h2>
@@ -153,7 +157,7 @@ const TEXT = {
  de:{title:"Finanzen",load:"1. Kontoauszüge laden",choose:"Dateien auswählen",demo:"Beispiel ansehen",
   loadHint:"Am besten CSV oder CAMT (XML) aus dem Online-Banking. PDF geht auch, ist aber weniger zuverlässig. Ideal sind 12 Monate, damit Jahresbeiträge mitzählen.",
   who:"2. Wer zahlt ein?",addPerson:"+ Person",person:"Person",name:"Name",net:"Netto €",remove:"Entfernen",equal:"Zu gleichen Teilen",income:"Fair nach Netto-Einkommen",buffer:"Puffer für Unerwartetes (%)",
-  transfer:"Monatlich überweisen",overview:"Analyse pro Monat",baseTitle:"Eure Basis",baseHint:"Nur Essen, Schule, Nebenkosten, Kredit und Wohnen, im Monatsdurchschnitt.",baseSum:"Basis pro Monat",perPerson:"ohne Puffer",withBuffer:"mit Puffer",inc:"Einnahmen",exp:"Ausgaben",diff:"Differenz",verified:"PDF geprüft: alle Beträge passen zum Kontostand.",needMonth:"Bitte mindestens einen Monat auswählen.",
+  transfer:"Monatlich überweisen",overview:"Analyse pro Monat",baseTitle:"Ausgaben nach Monat",month:"Monat",average:"Durchschnitt",baseSum:"Summe Basis",other:"Weitere Ausgaben",total:"Ausgaben gesamt",nowTitle:"Aktueller Stand",balance:"Kontostand",asOf:"Stand laut Auszug vom",noBalance:"Lade den PDF-Auszug (noch einmal), damit der Kontostand erscheint.",paysNow:"Zahlt ein im",extraIn:"Weitere Eingänge",needNames:"Trag unter „Wer zahlt ein?“ eure Vornamen ein, dann werden die Einzahlungen zugeordnet.",perPerson:"ohne Puffer",withBuffer:"mit Puffer",inc:"Einnahmen",exp:"Ausgaben",diff:"Differenz",verified:"PDF geprüft: alle Beträge passen zum Kontostand.",needMonth:"Bitte mindestens einen Monat auswählen.",
   summary:(avg,n,buf,need)=>`Ausgaben im Schnitt ${avg} pro Monat (${n} ${n===1?"Monat":"Monate"}), mit ${buf} % Puffer ${need}. Auf 5 € aufgerundet.`,
   needIncome:"Trage bei allen das Netto-Einkommen ein. Bis dahin wird gleich geteilt.",few:"Weniger als 12 Monate: Jahresbeiträge (z. B. Versicherungen) können fehlen oder zu stark zählen.",
   monthsTitle:"Welche Monate zählen?",monthsHint:"Angebrochene Monate am besten abwählen, sie verfälschen den Durchschnitt.",
@@ -171,7 +175,7 @@ const TEXT = {
  es:{title:"Finanzas",load:"1. Cargar extractos",choose:"Elegir archivos",demo:"Ver ejemplo",
   loadHint:"Lo mejor es CSV o CAMT (XML) de la banca online. El PDF también sirve, pero es menos fiable. Lo ideal son 12 meses para incluir los pagos anuales.",
   who:"2. ¿Quién aporta?",addPerson:"+ Persona",person:"Persona",name:"Nombre",net:"Neto €",remove:"Quitar",equal:"A partes iguales",income:"Proporcional al sueldo neto",buffer:"Margen para imprevistos (%)",
-  transfer:"Transferir cada mes",overview:"Análisis por mes",baseTitle:"Vuestra base",baseHint:"Solo comida, colegio, suministros, préstamos y vivienda, en media mensual.",baseSum:"Base al mes",perPerson:"sin margen",withBuffer:"con margen",inc:"Ingresos",exp:"Gastos",diff:"Diferencia",verified:"PDF comprobado: todos los importes cuadran con el saldo.",needMonth:"Elige al menos un mes.",
+  transfer:"Transferir cada mes",overview:"Análisis por mes",baseTitle:"Gastos por mes",month:"Mes",average:"Media",baseSum:"Total base",other:"Otros gastos",total:"Gastos totales",nowTitle:"Situación actual",balance:"Saldo",asOf:"Según el extracto del",noBalance:"Carga (otra vez) el extracto en PDF para ver el saldo.",paysNow:"Aportación en",extraIn:"Otros ingresos",needNames:"Escribe vuestros nombres en «¿Quién aporta?» para asignar las aportaciones.",perPerson:"sin margen",withBuffer:"con margen",inc:"Ingresos",exp:"Gastos",diff:"Diferencia",verified:"PDF comprobado: todos los importes cuadran con el saldo.",needMonth:"Elige al menos un mes.",
   summary:(avg,n,buf,need)=>`Gasto medio de ${avg} al mes (${n} ${n===1?"mes":"meses"}), con un margen del ${buf} % son ${need}. Redondeado hacia arriba a 5 €.`,
   needIncome:"Introduce el sueldo neto de todos. Mientras tanto se reparte a partes iguales.",few:"Menos de 12 meses: los pagos anuales (p. ej. seguros) pueden faltar o pesar demasiado.",
   monthsTitle:"¿Qué meses cuentan?",monthsHint:"Mejor desmarca los meses incompletos, porque distorsionan la media.",
@@ -196,7 +200,7 @@ const locale = () => lang==="es" ? "es-ES" : "de-DE";
 
 // ---------- Speicher ----------
 const KEY = "haushaltskasse-v2";
-const fresh = () => ({tx:{}, persons:[{name:"",income:""},{name:"",income:""}], mode:"equal", buffer:10, learned:{}, off:{}, over:{}});
+const fresh = () => ({tx:{}, persons:[{name:"",income:""},{name:"",income:""}], mode:"equal", buffer:10, learned:{}, off:{}, over:{}, balance:null});
 const loadLocal = () => { try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) { return fresh(); } };
 const SYNCKEY = "finanzen-sync";
 let shared = null;
@@ -327,18 +331,24 @@ function parseBalancePDF(lines){
   const main = /^(\d{2}\/\d{2}\/\d{4})\s+\d{2}-\d{2}\s*(.*?)\s*(-?\d{1,3}(?:\.\d{3})*,\d{2})\s+(-?\d{1,3}(?:\.\d{3})*,\d{2})$/;
   const blocks=[[]];
   for (const l of lines) if (l) blocks[blocks.length-1].push(l); else blocks.push([]);
-  const out=[]; let balance=null, errors=0;
+  const out=[], saldos=[]; let balance=null, errors=0;
   for (const b of blocks){
     const i = b.findIndex(l=>main.test(l)); if (i<0) continue;
     const m = b[i].match(main), amount=parseAmount(m[3]), saldo=parseAmount(m[4]);
     if (balance!==null && Math.abs(balance+amount-saldo)>0.005) errors++;
     balance = saldo;
+    saldos.push({date:parseDate(m[1].replace(/\//g,".")), value:saldo});
     const text = [...b.slice(0,i), m[2], ...b.slice(i+1)].filter(Boolean).join(" ");
     // Name ohne Kartennummer, Händlercode und Auftragsnummer
     const name = text.replace(/^(DEVOL\.)?OP\.TARJ\.COMPRA COMERCIO/,"$1").replace(/\d{6}\*+\d{4}|(SEPA|iSCT)\s*\d+|PTMO\.:\d+|\b\d{6,}\b|:/g,"").replace(/\s+/g," ").trim();
     out.push({date:parseDate(m[1].replace(/\//g,".")), amount, name:name.slice(0,100), text});
   }
   out.errors = errors;
+  if (saldos.length){
+    // neuester Stand, egal ob der Auszug auf- oder absteigend sortiert ist
+    const list = saldos[0].date > saldos[saldos.length-1].date ? [...saldos].reverse() : saldos;
+    out.balance = list.reduce((a,b)=>b.date>=a.date?b:a);
+  }
   return out;
 }
 const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -454,12 +464,47 @@ function renderOverview(tx){
     return d;
   }));
 }
-function renderBase(r){
-  const line = (a,b,cls) => el("div",{className:cls||"row",style:"display:flex;justify-content:space-between;gap:10px"},el("span",{textContent:a}),el("strong",{textContent:b}));
-  const avg = c => (r.cats[c]?.sum||0)/r.n;
-  const sum = BASE.reduce((a,c)=>a+avg(c),0), buf = 1+(Number(S.buffer)||0)/100;
-  $("base").replaceChildren(...BASE.map(c=>line(catName(c),eur(avg(c)))), line(T().baseSum,eur(sum),"pay"),
-    ...S.persons.map((p,i)=>line(personName(p,i),`${eur(roundUp5(sum*r.shares[i]))} ${T().perPerson} · ${eur(roundUp5(sum*buf*r.shares[i]))} ${T().withBuffer}`,"pay")));
+const FILTERKEY = "finanzen-monat";
+let filter = "";
+try { filter = localStorage.getItem(FILTERKEY) || ""; } catch(e) {}
+const line = (a,b,cls) => el("div",{className:cls||"row",style:"display:flex;justify-content:space-between;gap:10px"},el("span",{textContent:a}),el("strong",{textContent:b}));
+const monthName = m => new Date(m+"-15").toLocaleDateString(locale(),{month:"long",year:"numeric"});
+function renderNow(tx){
+  const box = $("now"); box.replaceChildren();
+  if (S.balance) box.append(line(T().balance,eur(S.balance.value),"pay"), el("p",{className:"muted",textContent:`${T().asOf} ${S.balance.date.split("-").reverse().join(".")}`}));
+  else box.append(el("p",{className:"muted",textContent:T().noBalance}));
+  // Einzahlungen des neuesten Monats, zugeordnet über den Vornamen
+  const incoming = tx.filter(t=>t.cat===INCOME);
+  if (!incoming.length) return;
+  const month = incoming.map(t=>t.date.slice(0,7)).sort().pop();
+  let rest = incoming.filter(t=>t.date.startsWith(month));
+  S.persons.forEach((p,i)=>{
+    const first = p.name.trim().split(/\s+/)[0].toLowerCase();
+    if (first.length<2) return;
+    const mine = rest.filter(t=>(t.name+" "+t.text).toLowerCase().includes(first));
+    rest = rest.filter(t=>!mine.includes(t));
+    box.append(line(`${personName(p,i)}: ${T().paysNow} ${monthName(month)}`,eur(mine.reduce((a,t)=>a+t.amount,0)),"pay"));
+  });
+  if (S.persons.some(p=>p.name.trim().length<2)) box.append(el("p",{className:"warn",textContent:T().needNames}));
+  const other = rest.reduce((a,t)=>a+t.amount,0);
+  if (other) box.append(line(`${T().extraIn} (${monthName(month)})`,eur(other)));
+}
+function renderBase(r,tx){
+  const months = [...r.months].reverse();
+  if (filter && !months.includes(filter)) filter = "";
+  $("filter").replaceChildren(el("option",{value:"",textContent:T().average}),...months.map(m=>el("option",{value:m,textContent:monthName(m)})));
+  $("filter").value = filter;
+  let cats = {};
+  if (filter) { for (const t of tx) if (t.date.startsWith(filter) && t.cat!==INCOME && t.cat!==IGNORE) cats[t.cat]=(cats[t.cat]||0)-t.amount; }
+  else for (const [c,v] of Object.entries(r.cats)) cats[c]=v.sum/r.n;
+  const sum = BASE.reduce((a,c)=>a+(cats[c]||0),0), buf = 1+(Number(S.buffer)||0)/100;
+  const others = Object.entries(cats).filter(([c])=>!BASE.includes(c)).sort((a,b)=>b[1]-a[1]);
+  const total = Object.values(cats).reduce((a,v)=>a+v,0);
+  $("base").replaceChildren(...BASE.map(c=>[c,cats[c]||0]).sort((a,b)=>b[1]-a[1]).map(([c,v])=>line(catName(c),eur(v))),
+    line(T().baseSum,eur(sum),"pay"),
+    ...S.persons.map((p,i)=>line(personName(p,i),`${eur(roundUp5(sum*r.shares[i]))} ${T().perPerson} · ${eur(roundUp5(sum*buf*r.shares[i]))} ${T().withBuffer}`)),
+    el("h2",{textContent:T().other,style:"margin-top:18px"}), ...others.map(([c,v])=>line(catName(c),eur(v))),
+    line(T().total,eur(total),"pay"));
 }
 function renderPersons(){
   $("persons").replaceChildren(...S.persons.map((p,i)=>{
@@ -482,7 +527,8 @@ function render(){
   if (!tx.length) return;
   const r = calc(tx);
   renderOverview(tx);
-  renderBase(r);
+  renderNow(tx);
+  renderBase(r,tx);
   const box = $("transfer"); box.replaceChildren();
   if (!r.active.length) box.append(el("p",{className:"warn",textContent:T().needMonth}));
   else {
@@ -639,6 +685,7 @@ $("syncStop").onclick = () => {
 };
 
 // ---------- Bedienung ----------
+$("filter").onchange = e => { filter=e.target.value; try{localStorage.setItem(FILTERKEY,filter);}catch(x){} render(); };
 $("lang").onclick = () => { lang = lang==="de"?"es":"de"; try{localStorage.setItem(LANGKEY,lang);}catch(e){} $("status").replaceChildren(); applyLanguage(); };
 function endDemo(){ if (!demoMode) return; demoMode=false; S = loadLocal(); renderPersons(); render(); }
 $("files").onchange = async e => {
@@ -653,6 +700,7 @@ $("files").onchange = async e => {
       else { const text=decode(buf); list = /^\uFEFF?\s*</.test(text) ? parseCAMT(text) : parseCSV(text); }
       if (!list.length){ say(`${f.name}: ${T().none}`,true); continue; }
       say(`${f.name}: ${T().added(addTx(list))}`);
+      if (list.balance && !(S.balance?.date > list.balance.date)) change({balance:list.balance});
       if (isPDF) say(list.errors===0 ? T().verified : T().checkPdf, list.errors!==0);
     } catch(err){ say(`${f.name}: ${T().readFail} (${err.message}).`,true); }
   }
