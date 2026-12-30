@@ -4,7 +4,7 @@
 <!-- Sicherheit: die Seite darf keine Daten an fremde Server schicken -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.gstatic.com https://apis.google.com; worker-src blob: https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com https://www.gstatic.com https://*.googleapis.com; frame-src https://*.firebaseapp.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#14665a">
-<title>Haushaltskasse</title>
+<title>Finanzen</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -120,7 +120,7 @@ const CATS = [...Object.keys(RULES), OTHER, INCOME, IGNORE];
 // ---------- Texte ----------
 const CAT_ES = {"Nahrung":"Alimentación","Schule & Kinder":"Colegio y niños","Wohnen":"Vivienda","Energie & Internet":"Energía e internet","Mobilität":"Transporte","Versicherung":"Seguros","Gesundheit":"Salud","Kleidung & Drogerie":"Ropa y droguería","Freizeit & Urlaub":"Ocio y vacaciones","Bargeld":"Efectivo","Sparen":"Ahorro","Sonstiges":"Otros","Einzahlung":"Ingresos","Nicht mitzählen":"No contar"};
 const TEXT = {
- de:{title:"Haushaltskasse",load:"1. Kontoauszüge laden",choose:"Dateien auswählen",demo:"Beispiel ansehen",
+ de:{title:"Finanzen",load:"1. Kontoauszüge laden",choose:"Dateien auswählen",demo:"Beispiel ansehen",
   loadHint:"Am besten CSV oder CAMT (XML) aus dem Online-Banking. PDF geht auch, ist aber weniger zuverlässig. Ideal sind 12 Monate, damit Jahresbeiträge mitzählen.",
   who:"2. Wer zahlt ein?",addPerson:"+ Person",person:"Person",name:"Name",net:"Netto €",remove:"Entfernen",equal:"Zu gleichen Teilen",income:"Fair nach Netto-Einkommen",buffer:"Puffer für Unerwartetes (%)",
   transfer:"Monatlich überweisen",needMonth:"Bitte mindestens einen Monat auswählen.",
@@ -132,11 +132,11 @@ const TEXT = {
   reset:"Alle Daten löschen",confirmReset:"Wirklich alle Daten löschen?",confirmResetCloud:"Wirklich alle Daten löschen? Das gilt für euch beide!",
   local:"Die Daten sind nur in diesem Browser auf diesem Gerät gespeichert.",cloud:"Die Daten liegen in eurem Firebase-Projekt und sind für euch beide gleich.",
   login:"Mit Google anmelden",logout:"Abmelden",signedIn:"Angemeldet als",pleaseLogin:"Bitte melde dich an, um eure gemeinsamen Daten zu sehen.",
-  upload:"Auf diesem Gerät liegen schon Daten. In die gemeinsame Kasse übernehmen?",
+  upload:"Auf diesem Gerät liegen schon Daten. In die gemeinsamen Finanzen übernehmen?",
   denied:"Kein Zugriff. Steht deine E-Mail in den Firestore-Regeln?",cloudFail:"Firebase-Fehler",
   added:n=>`${n} neue Buchungen.`,none:"keine Buchungen erkannt.",checkPdf:"PDF bitte prüfen: Stimmen Anzahl, Beträge und Plus/Minus?",readFail:"Fehler beim Lesen",
   noSave:"Speichern nicht möglich, die Daten sind nach dem Schließen weg.",demoNote:"Beispieldaten, werden nicht gespeichert."},
- es:{title:"Caja común",load:"1. Cargar extractos",choose:"Elegir archivos",demo:"Ver ejemplo",
+ es:{title:"Finanzas",load:"1. Cargar extractos",choose:"Elegir archivos",demo:"Ver ejemplo",
   loadHint:"Lo mejor es CSV o CAMT (XML) de la banca online. El PDF también sirve, pero es menos fiable. Lo ideal son 12 meses para incluir los pagos anuales.",
   who:"2. ¿Quién aporta?",addPerson:"+ Persona",person:"Persona",name:"Nombre",net:"Neto €",remove:"Quitar",equal:"A partes iguales",income:"Proporcional al sueldo neto",buffer:"Margen para imprevistos (%)",
   transfer:"Transferir cada mes",needMonth:"Elige al menos un mes.",
@@ -148,7 +148,7 @@ const TEXT = {
   reset:"Borrar todos los datos",confirmReset:"¿Seguro que quieres borrar todos los datos?",confirmResetCloud:"¿Seguro que quieres borrar todos los datos? ¡Se borran para los dos!",
   local:"Los datos solo se guardan en este navegador y en este dispositivo.",cloud:"Los datos están en vuestro proyecto de Firebase y los dos veis lo mismo.",
   login:"Entrar con Google",logout:"Cerrar sesión",signedIn:"Sesión iniciada como",pleaseLogin:"Inicia sesión para ver vuestros datos comunes.",
-  upload:"En este dispositivo ya hay datos. ¿Pasarlos a la caja común?",
+  upload:"En este dispositivo ya hay datos. ¿Pasarlos a las finanzas comunes?",
   denied:"Sin acceso. ¿Está tu correo en las reglas de Firestore?",cloudFail:"Error de Firebase",
   added:n=>`${n} movimientos nuevos.`,none:"no se han reconocido movimientos.",checkPdf:"Revisa el PDF: ¿son correctos el número, los importes y los signos?",readFail:"Error al leer",
   noSave:"No se puede guardar; los datos se perderán al cerrar.",demoNote:"Datos de ejemplo, no se guardan."}
